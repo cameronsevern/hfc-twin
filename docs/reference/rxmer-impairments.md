@@ -88,7 +88,7 @@ Before task 16 the sim drew no ripple at all, even with two 3 dB reflectors, kep
 
 - Ingress bands have square edges and a flat floor. Real ones are rougher.
 - Healthy curves are flat apart from scatter. The public capture slopes −1.18 dB per 100 MHz.
-- Return RxMER reads 54 dB when healthy, with no CMTS ceiling.
+- Return RxMER read 54 dB when healthy until task 30 added the modem's own transmit MER (`docs/physics.md` §21); it now reads about 43.6 dB, under the spec's 44 dB floor, which fits "over 40". VHF and analog-modulator ingress are drawn at a home; RFoG isn't modelled, since its paper couldn't be read.
 - Field numbers are readings by eye, so these are ranges, not fits.
 - The fixture is one short street. Other plants may need different parameters to land in the same place.
 - Rows still use `features::SUMMARY_STRIDE` of 8, so training can't see a 3-subcarrier spike until task 17.

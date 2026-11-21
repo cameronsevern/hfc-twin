@@ -93,6 +93,15 @@ pub struct ModemFeatures {
     pub preeq_taps_db: Option<Vec<f64>>,
     /// OFDMA pre-eq magnitude ripple, RMS, dB.
     pub ofdma_preeq_ripple_db: Option<f64>,
+    /// Upstream RxMER mean on the modem's worst OFDMA channel, as the CMTS reads it, dB (task 30).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub us_mer_mean_db: Option<f64>,
+    /// 2nd-percentile upstream RxMER on that channel, dB, where the CMTS gives the curve.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub us_mer_p2_db: Option<f64>,
+    /// That channel's mean against the design's own healthy prediction for this modem, dB.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub us_mer_drift_db: Option<f64>,
     /// Uncorrectable codewords per codeword.
     pub uncorrectable_rate: Option<f64>,
     /// Corrected codewords per codeword.
@@ -497,6 +506,28 @@ fn one_modem(
         .filter_map(|r| r.summary.map(|s| s.mag_ripple_rms_db))
         .reduce(f64::max);
 
+    // Upstream RxMER: the worst OFDMA channel by mean, read against design (task 30).
+    let worst_us = modem
+        .us_rxmer
+        .iter()
+        .flatten()
+        .filter_map(|r| r.us_rxmer_mean_db.map(|m| (r, m)))
+        .min_by(|a, b| a.1.total_cmp(&b.1));
+    let us_mer_mean_db = worst_us.map(|(_, m)| m);
+    let us_mer_p2_db = worst_us.and_then(|(r, _)| {
+        let mut values: Vec<f64> = r.us_rxmer_db.as_ref()?.iter().flatten().copied().collect();
+        if values.is_empty() {
+            return None;
+        }
+        values.sort_by(f64::total_cmp);
+        Some(values[(values.len() - 1) * 2 / 100])
+    });
+    let us_mer_drift_db = worst_us.and_then(|(r, m)| {
+        design
+            .and_then(|d| d.us_rxmer_mean_db.get(&r.channel_id))
+            .map(|base| m - base)
+    });
+
     let (mut total, mut corrected, mut uncorrectable) = (0u64, 0u64, 0u64);
     for record in &modem.codewords {
         total += record.total;
@@ -592,6 +623,9 @@ fn one_modem(
         preeq_echo_rise_db: rise.map(|r| r.1),
         preeq_taps_db,
         ofdma_preeq_ripple_db: ofdma_ripple,
+        us_mer_mean_db,
+        us_mer_p2_db,
+        us_mer_drift_db,
         uncorrectable_rate: rate(uncorrectable),
         corrected_rate: rate(corrected),
         t3_delta,

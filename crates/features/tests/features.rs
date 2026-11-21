@@ -213,3 +213,73 @@ fn a_transient_is_read_before_it_ends() {
         }
     }
 }
+
+/// Task 30: upstream ingress is drawn under the upstream channels across the whole return band, and the two in-home sources
+/// enter at a home.
+#[test]
+fn upstream_ingress_reaches_the_whole_return_band() {
+    use features::sampler::{ANALOG_MODULATOR_MHZ, VHF_LOW_CHANNELS_MHZ, sample_fault};
+    use schema::work_order::CauseClass;
+    use sim::rng::Rng;
+    let draws = |fixture: &Fixture| -> Vec<(f64, f64, bool)> {
+        let graph = PlantGraph::new(&fixture.plant, &fixture.library, &fixture.profile).unwrap();
+        (0..400)
+            .map(|seed| {
+                let fault =
+                    sample_fault(&graph, CauseClass::UpstreamIngress, &mut Rng::new(seed)).unwrap();
+                match fault.kind {
+                    FaultKind::UpstreamIngress {
+                        entry_location,
+                        f_mhz,
+                        bw_mhz,
+                        ..
+                    } => {
+                        let at_modem = matches!(&entry_location, Location::Port { element_id, .. }
+                            if graph.element(element_id).is_ok_and(|e| e.kind == schema::plant::ElementKind::Modem));
+                        (f_mhz, bw_mhz, at_modem)
+                    }
+                    _ => unreachable!(),
+                }
+            })
+            .collect()
+    };
+    let vhf = |f: f64, bw: f64| {
+        VHF_LOW_CHANNELS_MHZ
+            .iter()
+            .any(|(a, b)| (f - (a + b) / 2.0).abs() < 1e-9 && (bw - (b - a)).abs() < 1e-9)
+    };
+    let modulator = |f: f64| ANALOG_MODULATOR_MHZ.iter().any(|m| (f - m).abs() < 1e-9);
+
+    // The full high-split plan carries OFDMA from 40 to 135 MHz, so both in-home families land there, at a home.
+    let mut full = high();
+    full.profile = read("profiles/d31_highsplit_1218_rpd_full.json");
+    full.plant.profile_ref = full.profile.id.clone();
+    let full_draws = draws(&full);
+    let vhf_draws: Vec<_> = full_draws
+        .iter()
+        .filter(|(f, bw, _)| vhf(*f, *bw))
+        .collect();
+    let mod_draws: Vec<_> = full_draws
+        .iter()
+        .filter(|(f, _, _)| modulator(*f))
+        .collect();
+    assert!(!vhf_draws.is_empty() && !mod_draws.is_empty());
+    assert!(vhf_draws.iter().chain(&mod_draws).all(|(_, _, home)| *home));
+
+    // The rows' high-split plan has nothing between 38.8 and 108.5 MHz: draws reach its OFDMA, and none lands in the gap.
+    let high_draws = draws(&high());
+    assert!(high_draws.iter().any(|(f, _, _)| *f > 108.5));
+    for (f, bw, _) in &high_draws {
+        assert!(!(40.0..108.5).contains(f), "{f}");
+        assert!(!vhf(*f, *bw) && !modulator(*f));
+    }
+
+    // On low-split, VHF is outside the return band, so none is drawn there.
+    let (lo, hi) = sim::walk::us_band(&low().profile);
+    for (f, bw, _) in draws(&low()) {
+        assert!(f > lo && f < hi, "{f}");
+        assert!(!vhf(f, bw) && !modulator(f));
+    }
+    // Deterministic given a seed.
+    assert_eq!(draws(&high()), high_draws);
+}

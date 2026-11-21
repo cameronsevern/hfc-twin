@@ -262,6 +262,13 @@ fn version_1_plant_library_and_region_migrate() {
     assert_eq!(v2.schema_version, schema::region::SCHEMA_VERSION);
     assert_eq!(v2, region());
 
+    // Task 30: version 2 migrates to 3 the same way.
+    let v2: ComponentLibrary = serde_json::from_str(&frozen("component_library.v2.json")).unwrap();
+    assert_eq!(v2.schema_version, "2");
+    let v3 = schema::component::migrate(v2).unwrap();
+    assert_eq!(v3.schema_version, schema::component::SCHEMA_VERSION);
+    assert_eq!(v3, samples::component_library());
+
     let mut future = samples::plant();
     future.schema_version = "99".into();
     assert!(schema::plant::migrate(future).is_err());

@@ -917,3 +917,77 @@ fn gallery() {
     }
     fs::write(out, serde_json::to_string(&rows).unwrap()).unwrap();
 }
+
+/// Task 30: healthy upstream OFDMA reads under the modem's own 44 dB transmit MER, "over 40" and flat as Comcast's healthy
+/// captures [FERREIRA2023 §2].
+#[test]
+fn healthy_upstream_reads_under_the_modems_transmitter() {
+    let curve = us_curve(&high(), vec![], FAR);
+    let m = mean(&curve.db);
+    assert!((m - 43.6).abs() < 0.5, "{m}");
+    let spread = curve.db.iter().cloned().fold(f64::NEG_INFINITY, f64::max)
+        - curve.db.iter().cloned().fold(f64::INFINITY, f64::min);
+    assert!(spread < 6.0 * SCATTER_DB + 0.5, "{spread}");
+}
+
+/// The full high-split profile, whose OFDMA runs 40 to 135 MHz, under VHF and a modulator's carrier.
+fn high_full() -> World {
+    let mut world = high();
+    world.profile = read("profiles/d31_highsplit_1218_rpd_full.json");
+    world.plant.profile_ref = world.profile.id.clone();
+    world
+}
+
+/// Task 30: ingress entering at a home lands where its source is. Band and width only: neither source gives a depth.
+#[test]
+fn vhf_and_a_modulator_in_a_home_land_where_they_are() {
+    let world = high_full();
+    let at_home = |f_mhz, bw_mhz| FaultKind::UpstreamIngress {
+        entry_location: Location::Port {
+            element_id: ElementId::new(FAR),
+            port: schema::common::PortId::new("rf"),
+        },
+        f_mhz,
+        bw_mhz,
+        power_dbmv: 20.0,
+        schedule: always(),
+        burst: None,
+    };
+    let base = us_curve(&world, vec![], FAR);
+    let drops = |curve: &Curve| -> Vec<(f64, f64)> {
+        curve
+            .f_mhz
+            .iter()
+            .zip(curve.db.iter().zip(&base.db))
+            .map(|(f, (c, b))| (*f, b - c))
+            .collect()
+    };
+    // TV channel 3, 60 to 66 MHz [47 CFR §73.603].
+    let vhf = drops(&us_curve(&world, vec![at_home(63.0, 6.0)], FAR));
+    let inside = vhf
+        .iter()
+        .filter(|(f, _)| (60.5..=65.5).contains(f))
+        .map(|(_, d)| *d);
+    assert!(inside.clone().fold(f64::INFINITY, f64::min) > 3.0);
+    for (f, d) in &vhf {
+        if !(59.0..=67.0).contains(f) {
+            assert!(*d < 0.5, "{f} {d}");
+        }
+    }
+    // A channel 3 modulator at 61.1 MHz.
+    let modulator = drops(&us_curve(&world, vec![at_home(61.1, 1.0)], FAR));
+    let (f_worst, d_worst) = modulator
+        .iter()
+        .copied()
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .unwrap();
+    assert!(
+        d_worst > 3.0 && (f_worst - 61.1).abs() <= 1.0,
+        "{f_worst} {d_worst}"
+    );
+    for (f, d) in &modulator {
+        if (f - 61.1).abs() > 1.0 {
+            assert!(*d < 0.5, "{f} {d}");
+        }
+    }
+}

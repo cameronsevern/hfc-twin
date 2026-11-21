@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use crate::ac::solve_ac_at;
 use crate::error::PhysicsError;
 use crate::fec;
-use crate::noise::{cnr_cm_db, inv_mer_isi_ofdm, inv_mer_isi_sc, n_floor_dbmv};
+use crate::noise::{cnr_cm_db, inv_mer_isi_ofdm, inv_mer_isi_sc, n_floor_dbmv, sc_mmse_le_mer_db};
 use crate::overlay::Overlay;
 use crate::preeq;
 use crate::rng::{Rng, hash_str};
@@ -113,8 +113,9 @@ const FIRST_ACTIVE_INDEX: u32 = 148;
 const FBC_BIN_KHZ: f64 = 250.0;
 /// Upstream spectrum capture bin spacing, kHz.
 const US_SPECTRUM_BIN_KHZ: f64 = 250.0;
-/// A SC-QAM channel is read at this many points across its width.
-const SC_POINTS: usize = 5;
+/// A SC-QAM channel is read at this many points across its width: 0.46 MHz apart on 6 MHz, so a 1 MHz notch covers two or
+/// more (task 31). 25 points cost Operate 28 % more wall time, 13 cost 12 %.
+const SC_POINTS: usize = 13;
 /// SC-QAM codeword rate, per second: 256-QAM at 38.8 Mbit/s, over RS(128,122) of 7-bit symbols.
 const SC_CW_PER_S: f64 = 43_300.0;
 /// Bits in an LDPC codeword [§4.6].
@@ -470,16 +471,18 @@ fn down_modem(ctx: &DownContext<'_, '_>, view: &ModemView<'_>) -> Result<DownRes
     for stretch in &ctx.layout.sc {
         let channel = stretch.channel;
         let isi = isi_sc(view.echoes);
-        let (mut level_lin, mut inv_sum) = (0.0, 0.0);
+        let mut level_lin = 0.0;
+        let mut inv_snr = [0.0; SC_POINTS];
         let mut missing = false;
-        for k in 0..SC_POINTS {
+        for (k, inv) in inv_snr.iter_mut().enumerate() {
             let i = stretch.start + k;
             missing |= no_signal(view.level_dbmv[i]);
             level_lin += lin(view.level_dbmv[i]) * view.h[i].norm_sqr();
-            inv_sum += inv_mer(view, i, modem.nf_db, modem.impl_mer_db, isi);
+            *inv = inv_mer(view, i, modem.nf_db, modem.impl_mer_db, isi);
         }
         let level_dbmv = db(level_lin / SC_POINTS as f64);
-        let mer_db = -db(inv_sum / SC_POINTS as f64);
+        // §4.5 (task 31): the demodulator's equalizer, a linear MMSE one, raises the noise where a notch leaves the signal low.
+        let mer_db = sc_mmse_le_mer_db(&inv_snr);
         let thr = fec::sc_qam_thr_db(ctx.profile, channel.modulation).unwrap_or(26.0);
         let margin = mer_db - thr;
         let p_uncorr = if missing {
@@ -926,6 +929,11 @@ fn up_modem(ctx: &UpContext<'_, '_>, view: &ModemView<'_>) -> Result<UpResult, P
     }
 
     if modem.generation == ModemGeneration::D31 {
+        // §21: the modem's own transmit noise reaches the CMTS at a fixed ratio to its signal, so it joins §17's terms.
+        let ofdma_terms_db = match (ctx.optics_snr_db, modem.us_tx_mer_db) {
+            (Some(terms), Some(tx)) => Some(-db(lin(-terms) + lin(-tx))),
+            (terms, tx) => terms.or(tx),
+        };
         let mut ofdma_records = Vec::new();
         for stretch in &ctx.layout.ofdma {
             let channel = stretch.channel;
@@ -946,7 +954,7 @@ fn up_modem(ctx: &UpContext<'_, '_>, view: &ModemView<'_>) -> Result<UpResult, P
             };
             let mut worst_peak = 0.0f64;
             for i in range.clone() {
-                worst_peak = worst_peak.max(snr_inv(p_rx_dbmv, at(peak, i), ctx.optics_snr_db));
+                worst_peak = worst_peak.max(snr_inv(p_rx_dbmv, at(peak, i), ofdma_terms_db));
             }
             out.p_loss.insert(
                 channel.channel_id.clone(),
@@ -1001,7 +1009,7 @@ fn up_modem(ctx: &UpContext<'_, '_>, view: &ModemView<'_>) -> Result<UpResult, P
                 let rxmer: Vec<f64> = range
                     .clone()
                     .map(|i| {
-                        let value = -db(snr_inv(p_rx_dbmv, at(avg, i), ctx.optics_snr_db));
+                        let value = -db(snr_inv(p_rx_dbmv, at(avg, i), ofdma_terms_db));
                         read_db(value, ctx.meas_noise_db, &mut rng)
                     })
                     .collect();

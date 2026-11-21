@@ -301,6 +301,18 @@ echoes included. Then ripple appears on its own, without a scripted penalty.
 
   **Oracles (task 27).** −15 dBc at 0.29 µs: residual −45 dBc, **MER_isi 45 dB**. −10 dBc at 0.5 µs:
   **40 dB**. −15 dBc at 2.0 µs, past the span: **15 dB**.
+
+  **Across the channel (task 31).** An SC-QAM channel is read at 13 points, 0.46 MHz apart, and its MER is what the demodulator's
+  linear MMSE equalizer leaves, from each point's sum above, `SNR_k = 1/(that sum)`:
+
+      MER_sc = 1 / mean_k( 1 / (1 + SNR_k) ) − 1
+
+  [Cioffi, EE379A L14 slides 13–15, Sec 3.5.2: the MMSE-LE's 1/SNR term limits noise enhancement, it can't do worse than zero
+  forcing, the two agree at infinite SNR, and unbiased SNR is biased SNR less 1; the per-point mean is our reduction, inferred].
+  Each point's noise is already taken against the signal a notch leaves there, so the equalizer raises it where the channel is low.
+  Until task 31 the channel took the mean of `1/SNR_k` at 5 points, which is a zero-forcing equalizer's, and a notch under 1 MHz could
+  fall between them. The oracles use 25 points, as arithmetic. **Oracles:** 25 points at 40 dB, **40.00 dB**. 24 at 40 and one at 0 dB: **16.88 dB** (zero forcing 13.97). 20 at
+  40 and 5 at −10 dB: **6.53 dB** (zero forcing −3.01). 20 at 40 and 5 at 10 dB: **17.30 dB** (zero forcing 16.97).
 - `MER_ingress`: applies only to subcarriers inside a downstream ingress band (§8):
 
       MER_ingress(f) = L(f) − (P_ingress + 10·log10(6 / bw_mhz) − Loss(entry → modem, f))
@@ -688,7 +700,7 @@ active's `return_atten_db`, the input a technician's switch test changes.
 
 Upstream OFDMA RxMER per subcarrier (measured at the CMTS, [PNM-HFC §6.3]) is the same
 ratio at each subcarrier's frequency: `us_rxmer(f) = P_rx(f) − N_node(f)`, with both
-referenced to the same bandwidth.
+referenced to the same bandwidth. §17's terms and the modem's own transmit MER (§21) combine with it.
 
 ### 7.4 Modem state
 
@@ -1311,7 +1323,7 @@ Each where the part states it; without it, as before.
 
       1/lin(SNR_us) = 1/lin(P_rx − N_node) + 1/lin(SNR_opt) + 1/lin(SNR_ceiling)
 
-  It's the highest upstream RxMER the burst receiver can report, so upstream RxMER takes it too.
+  It's the highest upstream RxMER the burst receiver can report, so upstream RxMER takes it too. A modem's transmit MER joins the sum on OFDMA (§21).
 - **Noise figure and CIN by frequency.** An active's `nf_table` replaces `nf_db` at each frequency, and its `cin_table` replaces
   `cin_ref_db`, both linear between points and held flat beyond them, as every table is (§2.1).
 - **Composite power.** Summed from the channel plan with the output tilt: per-6 MHz level `L(f) = L_hi − T·(f_hi − f)/(f_hi − f_lo)`,
@@ -1514,3 +1526,22 @@ then stops; one without stops at once. The string's capacity is taken whole to i
 fits a load near 1.9 kW (plant-and-powering.md §12).
 
 **Oracle.** Three 12 V, 100 Ah batteries in one string, an 800 W load: T = 3·12·100·0.8/800 = **3.6 h** (12,960 s).
+
+## 21. A modem's transmit MER
+
+A DOCSIS 3.1 modem must transmit OFDMA with at least 44 dB MER at 100 % grant, 50 dB at 5 %, and 40 dB without pre-equalization
+[PHY §7.4.12.5.3.2 Tables 14–15] [normative] (phy-docsis31.md §11). That noise leaves the modem with its signal, so the CMTS can't
+read better than it. A modem part's `us_tx_mer_db` combines in linear with §17's terms, on OFDMA channels only:
+
+    1/lin(MER_us) = 1/lin(P_rx − N_node) + 1/lin(SNR_opt) + 1/lin(SNR_ceiling) + 1/lin(MER_tx)
+
+- **Flat.** The transmitter's noise goes through pre-eq and the plant with the signal, so it reaches the CMTS at a constant ratio to
+  it [inferred]: one number per modem, not a curve. Downstream, the modem's own noise comes after the plant, which is why it ripples
+  there and not here (§4.5).
+- **Full grant.** Upstream RxMER is read on probes that fill the channel [PHY §9.4.8], so the 100 % figure applies [inferred].
+- **What reads it.** Upstream RxMER per subcarrier and its mean, and the OFDMA channel's `p_loss` (§7.4), which is the same ratio.
+  Not SC-QAM, which has no transmit MER requirement in 3.1 mode [PHY §6.2.22], and not the CMTS's per-channel `us_snr`.
+- **The generic modems state 44 dB,** the spec's floor, tagged `generic`. A real modem may do better; nothing better is sourced.
+
+**Oracles.** §7.3's high-split RPD, 54.13 dB, with `MER_tx` 44: −10·log10(10^−5.413 + 10^−4.4) = **43.60 dB**; with §17's 50 dB
+ceiling as well, **42.70 dB**. Low-split analog, 52.13 dB of coax SNR with 40 dB optics and `MER_tx` 44: **38.36 dB**.

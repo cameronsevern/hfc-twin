@@ -21,11 +21,14 @@ use sim::rng::hash_str;
 use sim::telemetry::{Detail, Scenario, SimOptions, simulate};
 
 /// Pinned at `40d0133` as `bb42282f8209344b`, before any edit for task 21, and held through task 19. Moved by task 27 (an
-/// SC-QAM modem's equalizer takes out an echo within its span, `docs/tasks/27-scqam-equalizer.md`), and by nothing else.
-const LOW_DIGEST: &str = "9c8afd723a327e07";
-/// Pinned at `40d0133` as `4ccfe14f3dd83669`, before any edit for task 21, and held through task 19. Moved by task 27, and by
-/// nothing else.
-const HIGH_DIGEST: &str = "05023d694cea75a9";
+/// SC-QAM modem's equalizer takes out an echo within its span, `docs/tasks/27-scqam-equalizer.md`), to `9c8afd723a327e07`. Moved
+/// by task 31 (an SC-QAM channel read at 13 points through an MMSE equalizer, `docs/tasks/31-scqam-notch.md`), and by nothing
+/// else. Task 30 left it, since low-split carries no OFDMA.
+const LOW_DIGEST: &str = "935c1f4eb5450836";
+/// Pinned at `40d0133` as `4ccfe14f3dd83669`, before any edit for task 21, and held through task 19. Moved by task 27, to
+/// `05023d694cea75a9`. Moved by tasks 30 (a modem's transmit MER in upstream OFDMA, `docs/tasks/30-upstream-ofdma.md`) and 31
+/// together, and by nothing else.
+const HIGH_DIGEST: &str = "093b020aeda784c1";
 
 fn read<T: serde::de::DeserializeOwned>(path: &str) -> T {
     let full = format!("{}/../../fixtures/{path}", env!("CARGO_MANIFEST_DIR"));

@@ -123,7 +123,7 @@ const OWN: [&str; 7] = [
 /// Added by task 24, after everything a model before it reads, so its columns don't move: the new kinds, the
 /// candidate's fittings, the link's light against design, a port against its set point, a device against the others in
 /// its home, and channel-estimate ripple against design.
-const AS_BUILT: [&str; 10] = [
+const AS_BUILT: [&str; 13] = [
     "k_premises",
     "k_drop_cable",
     "fittings_ln",
@@ -134,6 +134,10 @@ const AS_BUILT: [&str; 10] = [
     "ripple_drift_below",
     "ripple_drift_outside",
     "ripple_drift_delta",
+    // Task 30: upstream RxMER against design, below and outside.
+    "us_mer_below",
+    "us_mer_outside",
+    "us_mer_delta",
 ];
 
 /// The names of every feature, in order. A model records the ones it reads (task 24), and is refused any this build
@@ -298,6 +302,22 @@ pub fn component_rows(graph: &PlantGraph<'_>, features: &StepFeatures) -> Vec<Co
                 .iter()
                 .filter(|m| !below.contains(&m.element_id))
                 .filter_map(ripple_drift),
+        );
+        x.push(inside);
+        x.push(outside);
+        x.push(inside.zip(outside).map(|(a, b)| a - b));
+        let us_mer = |m: &ModemFeatures| m.us_mer_drift_db;
+        let inside = mean(
+            below
+                .iter()
+                .filter_map(|id| by_id.get(*id).and_then(|m| us_mer(m))),
+        );
+        let outside = mean(
+            features
+                .modems
+                .iter()
+                .filter(|m| !below.contains(&m.element_id))
+                .filter_map(us_mer),
         );
         x.push(inside);
         x.push(outside);

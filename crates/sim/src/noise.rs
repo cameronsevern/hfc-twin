@@ -138,3 +138,22 @@ pub fn inv_mer_isi_ofdm(tau_us: f64, cp_us: f64, rho: f64, t_u_us: f64) -> f64 {
     }
     2.0 * (tau_us - cp_us) * rho * rho / t_u_us
 }
+
+/// §4.5 (task 31): an SC-QAM channel's MER through a linear MMSE equalizer, dB, from each point's noise-to-signal ratio
+/// across the channel. The unbiased MMSE-LE output SNR is `1 / mean(1 / (1 + SNR(f))) − 1` [Cioffi, EE379A L14 §3.5.2; the
+/// per-point mean inferred]: like a
+/// zero-forcing equalizer it raises the noise where a notch leaves the signal low, but it doesn't chase a null to infinity.
+pub fn sc_mmse_le_mer_db(inv_snr: &[f64]) -> f64 {
+    if inv_snr.is_empty() {
+        return f64::NEG_INFINITY;
+    }
+    let mean = inv_snr
+        .iter()
+        .map(|n| {
+            let snr = 1.0 / n.max(f64::MIN_POSITIVE);
+            1.0 / (1.0 + snr)
+        })
+        .sum::<f64>()
+        / inv_snr.len() as f64;
+    db((1.0 / mean - 1.0).max(f64::MIN_POSITIVE))
+}

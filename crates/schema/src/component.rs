@@ -13,14 +13,14 @@ use crate::common::{ComponentId, PortId, is_false};
 use crate::profile::{Direction, Profile};
 
 /// Version of this schema. Version 2 added classes and optional fields, and changed nothing version 1 had
-/// (`docs/tasks/21-as-built-schemas.md`).
-pub const SCHEMA_VERSION: &str = "2";
+/// (`docs/tasks/21-as-built-schemas.md`). Version 3 added a modem's transmit MER (`docs/tasks/30-upstream-ofdma.md`).
+pub const SCHEMA_VERSION: &str = "3";
 
-/// Brings a library from an earlier version to this one. Version 2 only added classes and optional fields that are
-/// left out when absent, so a version 1 library means the same.
+/// Brings a library from an earlier version to this one. Versions 2 and 3 only added classes and optional fields that
+/// are left out when absent, so an earlier library means the same.
 pub fn migrate(mut library: ComponentLibrary) -> Result<ComponentLibrary, String> {
     match library.schema_version.as_str() {
-        "1" | "2" => {
+        "1" | "2" | "3" => {
             library.schema_version = SCHEMA_VERSION.to_string();
             Ok(library)
         }
@@ -918,6 +918,9 @@ pub struct ModemSpec {
     /// Return loss by frequency, in place of `return_loss_db` where given. Version 2.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub return_loss_table: Vec<ReturnLossPoint>,
+    /// MER of its OFDMA transmitter at full grant, dB (§21): the best upstream RxMER the CMTS can read from it. Version 3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub us_tx_mer_db: Option<f64>,
 }
 
 /// What a plug-in does. Forward kinds sit after the forward diplexer leg, return kinds after the return leg, and a tap

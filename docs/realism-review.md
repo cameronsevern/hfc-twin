@@ -162,6 +162,9 @@ standby time and shorts.
 - Off-path echoes exist only for a fault's mismatch (`build_off_path`), never for an ordinary neighbour such as an open port two taps down.
 - Measurement noise and RxMER scatter are independent draws per value, and scatter is switched on only for `datagen`'s spectrum rows.
 - Modems never go offline by choice. Task 19 has the utility outage. A subscriber unplugging is the commoner case [practice].
+- **Deferred physics, settled 2026-11-20:** upstream OFDMA (task 30) and an SC-QAM equalizer in a notch (task 31) are built; front-end
+  noise, hum, structural return loss and RFoG wait on sources, and fiber faults per step already hold where they're used. See
+  `docs/tasks/32-deferred-physics-review.md`.
 
 ## 2. The designer
 

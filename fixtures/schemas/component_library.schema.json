@@ -1956,6 +1956,14 @@
           "description": "`Pmax`, total transmit power, dBmV. The only stored transmit limit, because\nper-channel limits are derived (§7.2).",
           "type": "number",
           "format": "double"
+        },
+        "us_tx_mer_db": {
+          "description": "MER of its OFDMA transmitter at full grant, dB (§21): the best upstream RxMER the CMTS can read from it. Version 3.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
         }
       },
       "additionalProperties": false,

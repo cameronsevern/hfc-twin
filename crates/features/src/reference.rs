@@ -29,6 +29,8 @@ pub struct ModemReference {
     pub preeq_taps_db: Option<Vec<f64>>,
     /// Channel-estimate magnitude ripple, RMS, dB: what a healthy home's own splitters and cable leave.
     pub chan_est_ripple_db: Option<f64>,
+    /// Upstream RxMER mean per OFDMA channel, as the CMTS reads it, dB (task 30).
+    pub us_rxmer_mean_db: BTreeMap<ChannelId, f64>,
 }
 
 /// The healthy plant's readings.
@@ -140,6 +142,13 @@ impl DesignReference {
                     if let Some(mean) = record.rxmer_mean_db {
                         reference
                             .rxmer_mean_db
+                            .insert(record.channel_id.clone(), mean);
+                    }
+                }
+                for record in modem.us_rxmer.iter().flatten() {
+                    if let Some(mean) = record.us_rxmer_mean_db {
+                        reference
+                            .us_rxmer_mean_db
                             .insert(record.channel_id.clone(), mean);
                     }
                 }

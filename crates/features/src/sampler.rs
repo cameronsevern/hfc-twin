@@ -235,17 +235,7 @@ pub fn sample_fault(graph: &PlantGraph<'_>, class: CauseClass, rng: &mut Rng) ->
                 },
             }
         }
-        CauseClass::UpstreamIngress => FaultKind::UpstreamIngress {
-            entry_location: random_entry(graph, rng)?,
-            f_mhz: rng.range(us_lo + 3.0, (us_lo + 35.0).min(us_hi - 3.0)),
-            bw_mhz: rng.range(4.0, 20.0),
-            power_dbmv: rng.range(0.0, 30.0),
-            schedule: flat_schedule(),
-            burst: (rng.uniform() < 0.3).then(|| Burst {
-                duration_ms: rng.range(1.0, 10.0),
-                rate_per_s: rng.range(1.0, 30.0),
-            }),
-        },
+        CauseClass::UpstreamIngress => upstream_ingress(graph, us_lo, us_hi, rng)?,
         CauseClass::DownstreamIngress => FaultKind::DownstreamIngress {
             entry_location: point_on_span(graph, rng)?,
             f_mhz: loaded_frequency(graph.profile(), rng),
@@ -332,6 +322,135 @@ fn random_entry(graph: &PlantGraph<'_>, rng: &mut Rng) -> Option<Location> {
         });
     }
     point_on_span(graph, rng)
+}
+
+/// US TV channels 2 to 6, MHz [47 CFR §73.603]: what a home's wiring picks up off the air (task 30).
+pub const VHF_LOW_CHANNELS_MHZ: [(f64, f64); 5] = [
+    (54.0, 60.0),
+    (60.0, 66.0),
+    (66.0, 72.0),
+    (76.0, 82.0),
+    (82.0, 88.0),
+];
+
+/// Where an old VCR, console or set-top's channel 3 or 4 modulator lands in the return band, MHz [FERREIRA2023 §2.1.2, via
+/// rxmer-impairments.md §2].
+pub const ANALOG_MODULATOR_MHZ: [f64; 2] = [61.1, 66.1];
+
+/// A modulator's carrier is narrow; no source gives its width, MHz (approx).
+const ANALOG_MODULATOR_BW_MHZ: f64 = 1.0;
+
+/// The upstream spectrum the profile occupies, MHz: each SC-QAM channel's width and each OFDMA channel's active span, low to
+/// high. Ingress outside these is in vacant spectrum, which no channel's telemetry reads.
+fn occupied_us(profile: &Profile) -> Vec<(f64, f64)> {
+    let plan = &profile.channel_plan;
+    let mut bands: Vec<(f64, f64)> = plan
+        .us_sc_qam
+        .iter()
+        .map(|c| {
+            (
+                c.center_mhz - c.width_mhz / 2.0,
+                c.center_mhz + c.width_mhz / 2.0,
+            )
+        })
+        .chain(
+            plan.ofdma
+                .iter()
+                .map(|c| (c.first_active_mhz, c.last_active_mhz)),
+        )
+        .collect();
+    bands.sort_by(|a, b| a.0.total_cmp(&b.0));
+    bands
+}
+
+/// One upstream ingress, from one of four families with equal odds (`docs/tasks/30-upstream-ofdma.md`): the low band as
+/// before, anywhere under an occupied upstream channel, VHF picked up in a home, or a home's analog modulator. A family
+/// whose band no upstream channel covers, as VHF on low-split or on a high-split plan with nothing between 40 and 108 MHz,
+/// falls back to anywhere occupied: a fault in vacant spectrum would label a row with something no channel shows. Its depth
+/// comes from its power and the home's path to the node (§7.3), not from the family.
+fn upstream_ingress(
+    graph: &PlantGraph<'_>,
+    us_lo: f64,
+    us_hi: f64,
+    rng: &mut Rng,
+) -> Option<FaultKind> {
+    let occupied = occupied_us(graph.profile());
+    let covered = |lo: f64, hi: f64| {
+        lo >= us_lo && hi <= us_hi && occupied.iter().any(|(a, b)| lo < *b && hi > *a)
+    };
+    let home = |rng: &mut Rng| {
+        let modems = graph.modems();
+        if modems.is_empty() {
+            return None;
+        }
+        let modem = modems[rng.index(modems.len())];
+        let port = modem.ports.first()?;
+        Some(Location::Port {
+            element_id: modem.id.clone(),
+            port: port.id.clone(),
+        })
+    };
+    let family = rng.index(4);
+    let (entry_location, f_mhz, bw_mhz) = match family {
+        2 => {
+            let (lo, hi) = VHF_LOW_CHANNELS_MHZ[rng.index(VHF_LOW_CHANNELS_MHZ.len())];
+            if covered(lo, hi) {
+                (home(rng)?, (lo + hi) / 2.0, hi - lo)
+            } else {
+                anywhere(graph, &occupied, rng)?
+            }
+        }
+        3 => {
+            let f = ANALOG_MODULATOR_MHZ[rng.index(ANALOG_MODULATOR_MHZ.len())];
+            let half = ANALOG_MODULATOR_BW_MHZ / 2.0;
+            if covered(f - half, f + half) {
+                (home(rng)?, f, ANALOG_MODULATOR_BW_MHZ)
+            } else {
+                anywhere(graph, &occupied, rng)?
+            }
+        }
+        1 => anywhere(graph, &occupied, rng)?,
+        _ => (
+            random_entry(graph, rng)?,
+            rng.range(us_lo + 3.0, (us_lo + 35.0).min(us_hi - 3.0)),
+            rng.range(4.0, 20.0),
+        ),
+    };
+    Some(FaultKind::UpstreamIngress {
+        entry_location,
+        f_mhz,
+        bw_mhz,
+        power_dbmv: rng.range(0.0, 30.0),
+        schedule: flat_schedule(),
+        burst: (rng.uniform() < 0.3).then(|| Burst {
+            duration_ms: rng.range(1.0, 10.0),
+            rate_per_s: rng.range(1.0, 30.0),
+        }),
+    })
+}
+
+/// A band centred anywhere under an occupied upstream channel, each channel weighted by its width, entering at a random
+/// point.
+fn anywhere(
+    graph: &PlantGraph<'_>,
+    occupied: &[(f64, f64)],
+    rng: &mut Rng,
+) -> Option<(Location, f64, f64)> {
+    let location = random_entry(graph, rng)?;
+    let total: f64 = occupied.iter().map(|(a, b)| b - a).sum();
+    if total <= 0.0 {
+        return None;
+    }
+    let mut at = rng.uniform() * total;
+    let mut f_mhz = occupied[occupied.len() - 1].1;
+    for (a, b) in occupied {
+        if at <= b - a {
+            f_mhz = a + at;
+            break;
+        }
+        at -= b - a;
+    }
+    Some((location, f_mhz, rng.range(4.0, 20.0)))
 }
 
 /// The plant element a fault's location names: where a work order sends a technician.

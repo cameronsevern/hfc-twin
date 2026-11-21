@@ -2462,3 +2462,167 @@ fn section_4_5_an_sc_qam_equalizer_takes_out_an_echo_within_its_span() {
     assert!((mer(0.5, -10.0) - 40.0).abs() < 1e-9);
     assert!((mer(2.0, -15.0) - 15.0).abs() < 1e-9);
 }
+
+// §21: a modem's transmit MER. Task 30. All synthetic.
+#[test]
+fn section_21_a_modems_transmit_mer() {
+    use sim::telemetry::{Scenario, SimOptions, simulate};
+    close(-db(lin(-54.128) + lin(-44.0)), 43.598, 0.001);
+    close(-db(lin(-54.128) + lin(-50.0) + lin(-44.0)), 42.702, 0.001);
+    close(-db(lin(-52.13) + lin(-40.0) + lin(-44.0)), 38.358, 0.001);
+    let environment = schema::environment::Environment {
+        schema_version: "1".into(),
+        samples: vec![at(20.0)],
+        ambient_sources: Vec::new(),
+    };
+    let faults = schema::fault::FaultSet {
+        schema_version: "3".into(),
+        seed: 1,
+        faults: Vec::new(),
+    };
+    // Each D3.1 modem's mean upstream RxMER, and its OFDMA channel's CMTS SNR alongside, which §21 leaves alone.
+    let read = |fixture: &Fixture| -> (Vec<f64>, Vec<f64>) {
+        let graph = fixture.graph();
+        let steps = simulate(&Scenario {
+            graph: &graph,
+            environment: &environment,
+            faults: &faults,
+            seed: 5,
+            options: SimOptions {
+                measurement_noise_db: 0.0,
+                ..SimOptions::default()
+            },
+            link: None,
+        })
+        .unwrap();
+        let mers = steps[0]
+            .modems
+            .iter()
+            .flat_map(|m| m.us_rxmer.iter().flatten())
+            .filter_map(|r| r.us_rxmer_mean_db)
+            .collect();
+        let snrs = steps[0]
+            .service_group
+            .us_snr
+            .iter()
+            .map(|r| r.us_snr_db)
+            .collect();
+        (mers, snrs)
+    };
+    let set = |fixture: &mut Fixture, tx: Option<f64>, ceiling: Option<f64>| {
+        for part in &mut fixture.library.components {
+            match &mut part.spec {
+                schema::component::ComponentSpec::Modem(modem) => modem.us_tx_mer_db = tx,
+                schema::component::ComponentSpec::Rpd(rpd) => rpd.us_rx_ceiling_db = ceiling,
+                _ => {}
+            }
+        }
+    };
+    let mut plain = high();
+    set(&mut plain, None, None);
+    let mut with = high();
+    set(&mut with, Some(44.0), None);
+    let mut both = high();
+    set(&mut both, Some(44.0), Some(50.0));
+    let (plain_mer, plain_snr) = read(&plain);
+    let (with_mer, with_snr) = read(&with);
+    let (both_mer, _) = read(&both);
+    assert!(!plain_mer.is_empty() && plain_mer.len() == with_mer.len());
+    for m in &plain_mer {
+        close(*m, 54.13, 0.051);
+    }
+    for m in &with_mer {
+        close(*m, 43.60, 0.051);
+    }
+    for m in &both_mer {
+        close(*m, 42.70, 0.051);
+    }
+    // The CMTS's per-channel SNR doesn't read the modem's transmitter.
+    assert_eq!(plain_snr, with_snr);
+    // The generic library states it on every D3.1 modem.
+    for part in &high().library.components {
+        if let schema::component::ComponentSpec::Modem(modem) = &part.spec {
+            let expected =
+                (modem.generation == schema::component::ModemGeneration::D31).then_some(44.0);
+            assert_eq!(modem.us_tx_mer_db, expected, "{}", part.id);
+        }
+    }
+}
+
+// §4.5 (task 31): an SC-QAM equalizer in a notch.
+#[test]
+fn section_4_5_an_mmse_equalizer_in_a_notch() {
+    use sim::noise::sc_mmse_le_mer_db;
+    let points = |n_good: usize, bad_db: f64| -> Vec<f64> {
+        let mut v = vec![lin(-40.0); n_good];
+        v.extend(vec![lin(-bad_db); 25 - n_good]);
+        v
+    };
+    close(sc_mmse_le_mer_db(&points(25, 40.0)), 40.0, 0.005);
+    close(sc_mmse_le_mer_db(&points(24, 0.0)), 16.88, 0.005);
+    close(sc_mmse_le_mer_db(&points(20, -10.0)), 6.53, 0.005);
+    close(sc_mmse_le_mer_db(&points(20, 10.0)), 17.30, 0.005);
+    // What zero forcing would read, the mean of the inverse: always at or below the MMSE-LE.
+    let zf = |v: &[f64]| -db(v.iter().sum::<f64>() / v.len() as f64);
+    close(zf(&points(24, 0.0)), 13.97, 0.005);
+    close(zf(&points(20, -10.0)), -3.01, 0.005);
+    close(zf(&points(20, 10.0)), 16.97, 0.005);
+}
+
+/// Task 31: a 1 MHz, 40 dB suckout inside one SC-QAM channel shows on that channel of a 3.0 modem, not its neighbours.
+#[test]
+fn a_narrow_notch_marks_its_own_scqam_channel() {
+    use schema::fault::{Fault, FaultKind, FaultSet, Location, Onset};
+    use sim::telemetry::{Scenario, SimOptions, simulate};
+    let fixture = low();
+    let graph = fixture.graph();
+    let environment = schema::environment::Environment {
+        schema_version: "1".into(),
+        samples: vec![at(20.0)],
+        ambient_sources: Vec::new(),
+    };
+    // Centred on an old point, and between two of the old five (606.6 to 611.4 MHz, 1.2 apart).
+    for f0_mhz in [609.0, 609.6] {
+        let faults = FaultSet {
+            schema_version: schema::fault::SCHEMA_VERSION.into(),
+            seed: 1,
+            faults: vec![Fault {
+                onset: Onset::Instant,
+                kind: FaultKind::Suckout {
+                    location: Location::Span {
+                        span_id: schema::common::EdgeId::new("span-1"),
+                        pos_ft: 600.0,
+                    },
+                    f0_mhz,
+                    depth_db: 40.0,
+                    width_mhz: 1.0,
+                },
+            }],
+        };
+        let steps = simulate(&Scenario {
+            graph: &graph,
+            environment: &environment,
+            faults: &faults,
+            seed: 5,
+            options: SimOptions::default(),
+            link: None,
+        })
+        .unwrap();
+        let modem = steps[0]
+            .modems
+            .iter()
+            .find(|m| m.element_id.as_str() == "modem-1")
+            .unwrap();
+        let uncorr = |id: &str| {
+            modem
+                .codewords
+                .iter()
+                .filter(|c| c.channel_id.as_str() == id)
+                .map(|c| c.uncorrectable)
+                .sum::<u64>()
+        };
+        assert!(uncorr("ds-sc-02") > 0, "{}", uncorr("ds-sc-02"));
+        assert_eq!(uncorr("ds-sc-01"), 0);
+        assert_eq!(uncorr("ds-sc-03"), 0);
+    }
+}
