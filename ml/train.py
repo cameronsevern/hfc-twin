@@ -43,7 +43,15 @@ def matrix(rows):
             xs.append(to_x(c))
             ys.append(1 if c["component"] == truth else 0)
             groups.append(g)
-    return np.asarray(xs, dtype=np.float64), np.asarray(ys), np.asarray(groups)
+    return filled(xs), np.asarray(ys), np.asarray(groups)
+
+
+def filled(xs):
+    """A feature these rows never carry (the as-built ones, on version 1 plant) is a column of NaN, which scikit-learn 1.9's binning
+    refuses. A constant carries the same nothing: no tree splits on it, so the model reads it the same at inference."""
+    x = np.asarray(xs, dtype=np.float64)
+    x[:, np.isnan(x).all(axis=0)] = 0.0
+    return x
 
 
 def softmax_by_group(scores, groups, n, temperature=1.0):
@@ -135,7 +143,7 @@ def train_gbdt(rows):
                 pos_x.append(to_x(c))
                 pos_y.append(r["class"])
     cls = HistGradientBoostingClassifier(max_iter=120, learning_rate=0.08, max_leaf_nodes=15, random_state=1)
-    cls.fit(np.asarray(pos_x, dtype=np.float64), np.asarray(pos_y))
+    cls.fit(filled(pos_x), np.asarray(pos_y))
     return comp, cls
 
 

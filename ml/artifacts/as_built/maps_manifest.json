@@ -6,7 +6,7 @@
         16
       ],
       "east_deg": -83.012,
-      "extract_hash": "d9461cd763a321ab",
+      "extract_hash": "251da4c7bfa8f5af",
       "fetched": true,
       "homes": 1317,
       "installation": "Aerial",
@@ -30,7 +30,7 @@
         6
       ],
       "east_deg": -105.08,
-      "extract_hash": "79ff4734b8fb3193",
+      "extract_hash": "ff2c8d182c56d5fc",
       "fetched": true,
       "homes": 339,
       "installation": "Underground",
@@ -54,9 +54,9 @@
         62
       ],
       "east_deg": -122.375,
-      "extract_hash": "885fc689b4dbc98b",
+      "extract_hash": "7db21f63e58d518f",
       "fetched": true,
-      "homes": 5752,
+      "homes": 5757,
       "installation": "Aerial",
       "meets_rule": true,
       "name": "seattle_ballard_wa",
@@ -68,7 +68,7 @@
       "reserve": false,
       "south_deg": 47.667,
       "split": "train",
-      "street_miles": 47.735473065468646,
+      "street_miles": 47.4676689509307,
       "used": true,
       "west_deg": -122.395
     },
@@ -78,9 +78,9 @@
         64
       ],
       "east_deg": -93.21,
-      "extract_hash": "e963357da442123f",
+      "extract_hash": "171b54584926e98c",
       "fetched": true,
-      "homes": 4193,
+      "homes": 4192,
       "installation": "Aerial",
       "meets_rule": true,
       "name": "minneapolis_longfellow_mn",
@@ -92,7 +92,7 @@
       "reserve": false,
       "south_deg": 44.932,
       "split": "train",
-      "street_miles": 60.61998981865459,
+      "street_miles": 60.61998981936199,
       "used": true,
       "west_deg": -93.23
     },
@@ -102,7 +102,7 @@
         16
       ],
       "east_deg": -111.85,
-      "extract_hash": "078aecb3b78857e9",
+      "extract_hash": "32a6ab854901ac02",
       "fetched": true,
       "homes": 1724,
       "installation": "Aerial",
@@ -126,7 +126,7 @@
         64
       ],
       "east_deg": -97.725,
-      "extract_hash": "12bade496d88c6e6",
+      "extract_hash": "f78ae66805b0fc8d",
       "fetched": true,
       "homes": 4068,
       "installation": "Aerial",
@@ -145,38 +145,44 @@
       "west_deg": -97.745
     },
     {
-      "clean_nodes": [],
+      "clean_nodes": [
+        33,
+        34
+      ],
       "east_deg": -78.84,
-      "extract_hash": "",
-      "fetched": false,
-      "homes": 0,
+      "extract_hash": "da9f723a54950a2e",
+      "fetched": true,
+      "homes": 3725,
       "installation": "Aerial",
-      "meets_rule": false,
+      "meets_rule": true,
       "name": "buffalo_north_ny",
-      "nodes": [],
+      "nodes": [
+        36,
+        39
+      ],
       "north_deg": 42.948,
       "reserve": false,
       "south_deg": 42.932,
       "split": "train",
-      "street_miles": 0.0,
-      "used": false,
+      "street_miles": 35.03168646299999,
+      "used": true,
       "west_deg": -78.86
     },
     {
       "clean_nodes": [
-        33,
-        37
+        35,
+        38
       ],
       "east_deg": -80.79,
-      "extract_hash": "a2ef1d5ae6f54bbb",
+      "extract_hash": "54d99719ed42e1a1",
       "fetched": true,
       "homes": 2888,
       "installation": "Aerial",
       "meets_rule": true,
       "name": "charlotte_plaza_midwood_nc",
       "nodes": [
-        39,
-        43
+        36,
+        39
       ],
       "north_deg": 35.228,
       "reserve": false,
@@ -192,7 +198,7 @@
         45
       ],
       "east_deg": -117.78,
-      "extract_hash": "18c385230bb535e6",
+      "extract_hash": "e5555f86b8f56c03",
       "fetched": true,
       "homes": 2942,
       "installation": "Underground",
@@ -206,7 +212,7 @@
       "reserve": false,
       "south_deg": 33.667,
       "split": "train",
-      "street_miles": 58.49204770300765,
+      "street_miles": 58.391159976885035,
       "used": true,
       "west_deg": -117.8
     },
@@ -216,7 +222,7 @@
         34
       ],
       "east_deg": -96.73,
-      "extract_hash": "65d12549d51aed34",
+      "extract_hash": "3d58262ab2b0aa69",
       "fetched": true,
       "homes": 2166,
       "installation": "Underground",
@@ -240,9 +246,9 @@
         32
       ],
       "east_deg": -122.64,
-      "extract_hash": "1a72d48cc08206cc",
+      "extract_hash": "994208a259d3df72",
       "fetched": true,
-      "homes": 3100,
+      "homes": 3103,
       "installation": "Aerial",
       "meets_rule": true,
       "name": "portland_sellwood_or",
@@ -254,7 +260,7 @@
       "reserve": false,
       "south_deg": 45.457,
       "split": "train",
-      "street_miles": 36.266729334828796,
+      "street_miles": 36.26664428651825,
       "used": true,
       "west_deg": -122.66
     },
@@ -264,7 +270,7 @@
         32
       ],
       "east_deg": -111.03,
-      "extract_hash": "8bc3163f68f1cef7",
+      "extract_hash": "3e4d0f016957e00f",
       "fetched": true,
       "homes": 2600,
       "installation": "Underground",
@@ -278,7 +284,7 @@
       "reserve": false,
       "south_deg": 45.672,
       "split": "train",
-      "street_miles": 57.47959228941453,
+      "street_miles": 57.48225048293597,
       "used": true,
       "west_deg": -111.05
     },
@@ -288,7 +294,7 @@
         17
       ],
       "east_deg": -93.62,
-      "extract_hash": "6e05863100793bd8",
+      "extract_hash": "035393f329e286de",
       "fetched": true,
       "homes": 1298,
       "installation": "Aerial",
@@ -302,7 +308,7 @@
       "reserve": false,
       "south_deg": 42.022,
       "split": "train",
-      "street_miles": 35.722463951513376,
+      "street_miles": 35.73680071144205,
       "used": true,
       "west_deg": -93.64
     },
@@ -312,7 +318,7 @@
         15
       ],
       "east_deg": -72.55,
-      "extract_hash": "42b9c7f376476480",
+      "extract_hash": "aabcdccf9e5a25dd",
       "fetched": true,
       "homes": 1547,
       "installation": "Aerial",
@@ -336,7 +342,7 @@
         32
       ],
       "east_deg": -94.58,
-      "extract_hash": "e47d3300c569b0b0",
+      "extract_hash": "75930830a62167fd",
       "fetched": true,
       "homes": 1958,
       "installation": "Aerial",
@@ -360,9 +366,9 @@
         33
       ],
       "east_deg": -82.45,
-      "extract_hash": "aa9848c600faf845",
+      "extract_hash": "7f59e96dbc83ec49",
       "fetched": true,
-      "homes": 2744,
+      "homes": 2737,
       "installation": "Aerial",
       "meets_rule": true,
       "name": "tampa_seminole_heights_fl",
@@ -374,7 +380,7 @@
       "reserve": false,
       "south_deg": 27.992,
       "split": "calibrate",
-      "street_miles": 57.657027516961676,
+      "street_miles": 57.79559370795194,
       "used": true,
       "west_deg": -82.47
     },
@@ -384,7 +390,7 @@
         17
       ],
       "east_deg": -78.77,
-      "extract_hash": "7615c4708bf8cde3",
+      "extract_hash": "d9cd8b85a10947a4",
       "fetched": true,
       "homes": 1702,
       "installation": "Underground",
@@ -408,7 +414,7 @@
         35
       ],
       "east_deg": -72.63,
-      "extract_hash": "6cd4891594ece596",
+      "extract_hash": "af125f9b91eb20f0",
       "fetched": true,
       "homes": 1954,
       "installation": "Aerial",
@@ -422,7 +428,7 @@
       "reserve": false,
       "south_deg": 42.312,
       "split": "calibrate",
-      "street_miles": 33.94648692428333,
+      "street_miles": 33.94648692531264,
       "used": true,
       "west_deg": -72.65
     },
@@ -432,9 +438,9 @@
         31
       ],
       "east_deg": -118.38,
-      "extract_hash": "267ec2c4d0d6a087",
+      "extract_hash": "673bb6aaaabc1823",
       "fetched": true,
-      "homes": 3303,
+      "homes": 3302,
       "installation": "Aerial",
       "meets_rule": true,
       "name": "culver_city_ca",
@@ -446,7 +452,7 @@
       "reserve": false,
       "south_deg": 34.012,
       "split": "test",
-      "street_miles": 49.783971867554385,
+      "street_miles": 50.054267135019195,
       "used": true,
       "west_deg": -118.4
     },
@@ -456,7 +462,7 @@
         16
       ],
       "east_deg": -81.79,
-      "extract_hash": "b9bb37eaa3e1c051",
+      "extract_hash": "700e6d85b1071d1f",
       "fetched": true,
       "homes": 1048,
       "installation": "Aerial",
@@ -480,7 +486,7 @@
         32
       ],
       "east_deg": -73.78,
-      "extract_hash": "9f24945d924e6eb9",
+      "extract_hash": "5f2816a290d28180",
       "fetched": true,
       "homes": 3634,
       "installation": "Aerial",
@@ -504,7 +510,7 @@
         64
       ],
       "east_deg": -84.48,
-      "extract_hash": "2d2d47da1f8cafc3",
+      "extract_hash": "6a225f044a59212b",
       "fetched": true,
       "homes": 4006,
       "installation": "Underground",
@@ -518,7 +524,7 @@
       "reserve": false,
       "south_deg": 38.022,
       "split": "test",
-      "street_miles": 43.09346521319099,
+      "street_miles": 43.070180648471556,
       "used": true,
       "west_deg": -84.5
     },
@@ -528,7 +534,7 @@
         2
       ],
       "east_deg": -98.46,
-      "extract_hash": "df9b47e5fff5b5ab",
+      "extract_hash": "82748b36ad6d7f2e",
       "fetched": true,
       "homes": 180,
       "installation": "Aerial",
@@ -542,7 +548,7 @@
       "reserve": false,
       "south_deg": 29.472,
       "split": "test",
-      "street_miles": 45.13971593245503,
+      "street_miles": 45.29460485940125,
       "used": true,
       "west_deg": -98.48
     },
@@ -552,7 +558,7 @@
         8
       ],
       "east_deg": -88.02,
-      "extract_hash": "b1c1b6ce9ea7d2cd",
+      "extract_hash": "9611da0e740805ab",
       "fetched": true,
       "homes": 391,
       "installation": "Aerial",
@@ -566,7 +572,7 @@
       "reserve": false,
       "south_deg": 43.042,
       "split": "test",
-      "street_miles": 27.461094008535795,
+      "street_miles": 27.461976663524833,
       "used": true,
       "west_deg": -88.04
     },
@@ -576,9 +582,9 @@
         33
       ],
       "east_deg": -106.56,
-      "extract_hash": "71e2c7f2277d4e2e",
+      "extract_hash": "4f2c6b3155b59098",
       "fetched": true,
-      "homes": 2135,
+      "homes": 2134,
       "installation": "Aerial",
       "meets_rule": true,
       "name": "albuquerque_nm",
@@ -590,7 +596,7 @@
       "reserve": false,
       "south_deg": 35.082,
       "split": "test",
-      "street_miles": 56.642114084461696,
+      "street_miles": 56.641720638676084,
       "used": true,
       "west_deg": -106.58
     },
@@ -600,7 +606,7 @@
         16
       ],
       "east_deg": -72.27,
-      "extract_hash": "9f81eb585673ffc3",
+      "extract_hash": "21e435130600cba7",
       "fetched": true,
       "homes": 973,
       "installation": "Aerial",
@@ -614,7 +620,7 @@
       "reserve": false,
       "south_deg": 42.922,
       "split": "test",
-      "street_miles": 42.94991060813771,
+      "street_miles": 43.02976437675,
       "used": true,
       "west_deg": -72.29
     },
@@ -624,7 +630,7 @@
         16
       ],
       "east_deg": -79.81,
-      "extract_hash": "423ddc9417f184c2",
+      "extract_hash": "1a77db01398e50fc",
       "fetched": true,
       "homes": 1119,
       "installation": "Underground",
@@ -648,7 +654,7 @@
         18
       ],
       "east_deg": -121.3,
-      "extract_hash": "fe40c1e485f2546c",
+      "extract_hash": "0dcc3bb19cc18e9f",
       "fetched": true,
       "homes": 1718,
       "installation": "Underground",
@@ -672,7 +678,7 @@
         15
       ],
       "east_deg": -96.01,
-      "extract_hash": "b02bec313b45c53a",
+      "extract_hash": "8d4c42228b9ca93a",
       "fetched": true,
       "homes": 1000,
       "installation": "Aerial",
@@ -686,7 +692,7 @@
       "reserve": true,
       "south_deg": 41.252,
       "split": "test",
-      "street_miles": 42.41570603788586,
+      "street_miles": 42.41570604088822,
       "used": false,
       "west_deg": -96.03
     }
@@ -694,18 +700,18 @@
   "as_built_survey": [
     {
       "clean_nodes": [
-        13,
+        12,
         0,
-        15,
+        13,
         12
       ],
       "homes": 1317,
       "meets_rule": true,
       "name": "worthington_oh",
       "nodes": [
+        12,
         13,
         13,
-        18,
         13
       ],
       "reserve": false,
@@ -715,16 +721,16 @@
     },
     {
       "clean_nodes": [
-        10,
+        9,
         1,
         9,
-        9
+        7
       ],
       "homes": 339,
       "meets_rule": true,
       "name": "broomfield_co",
       "nodes": [
-        12,
+        13,
         13,
         13,
         13
@@ -736,82 +742,82 @@
     },
     {
       "clean_nodes": [
-        18,
+        22,
         0,
-        26,
-        31
+        27,
+        32
       ],
-      "homes": 5752,
+      "homes": 5757,
       "meets_rule": true,
       "name": "seattle_ballard_wa",
       "nodes": [
-        26,
+        22,
         37,
-        30,
+        27,
         37
       ],
       "reserve": false,
       "split": "train",
-      "street_miles": 47.735473065468646,
+      "street_miles": 47.4676689509307,
       "upgraded_clean_on_both": false
     },
     {
       "clean_nodes": [
-        31,
+        28,
         0,
-        29,
-        30
-      ],
-      "homes": 4193,
-      "meets_rule": true,
-      "name": "minneapolis_longfellow_mn",
-      "nodes": [
-        31,
-        31,
         32,
         31
       ],
+      "homes": 4192,
+      "meets_rule": true,
+      "name": "minneapolis_longfellow_mn",
+      "nodes": [
+        28,
+        32,
+        32,
+        32
+      ],
       "reserve": false,
       "split": "train",
-      "street_miles": 60.61998981865459,
+      "street_miles": 60.61998981936199,
       "upgraded_clean_on_both": false
     },
     {
       "clean_nodes": [
-        19,
-        0,
-        17,
+        15,
+        2,
+        18,
         19
       ],
       "homes": 1724,
       "meets_rule": true,
       "name": "salt_lake_sugarhouse_ut",
       "nodes": [
+        15,
         21,
-        19,
-        19,
-        19
+        18,
+        21
       ],
       "reserve": false,
       "split": "train",
       "street_miles": 45.02186785121769,
-      "upgraded_clean_on_both": false
+      "upgraded_clean_on_both": true
     },
     {
       "clean_nodes": [
-        25,
+        24,
         0,
-        28,
-        26
+        29,
+        29
       ],
       "homes": 4068,
       "meets_rule": true,
       "name": "austin_crestview_tx",
       "nodes": [
+        24,
+        31,
         29,
-        29,
-        30,
-        29
+        31
       ],
       "reserve": false,
       "split": "train",
@@ -820,16 +826,37 @@
     },
     {
       "clean_nodes": [
-        21,
+        20,
+        1,
+        23,
+        26
+      ],
+      "homes": 3725,
+      "meets_rule": true,
+      "name": "buffalo_north_ny",
+      "nodes": [
+        20,
+        28,
+        23,
+        28
+      ],
+      "reserve": false,
+      "split": "train",
+      "street_miles": 35.03168646299999,
+      "upgraded_clean_on_both": true
+    },
+    {
+      "clean_nodes": [
+        17,
         0,
-        22,
-        19
+        23,
+        20
       ],
       "homes": 2888,
       "meets_rule": true,
       "name": "charlotte_plaza_midwood_nc",
       "nodes": [
-        22,
+        17,
         22,
         23,
         22
@@ -841,39 +868,39 @@
     },
     {
       "clean_nodes": [
-        24,
-        0,
-        31,
-        24
+        26,
+        2,
+        25,
+        28
       ],
       "homes": 2942,
       "meets_rule": true,
       "name": "irvine_woodbridge_ca",
       "nodes": [
-        30,
+        26,
+        34,
         27,
-        33,
-        27
+        34
       ],
       "reserve": false,
       "split": "train",
-      "street_miles": 58.49204770300765,
-      "upgraded_clean_on_both": false
+      "street_miles": 58.391159976885035,
+      "upgraded_clean_on_both": true
     },
     {
       "clean_nodes": [
-        20,
+        24,
         1,
-        18,
-        29
+        28,
+        25
       ],
       "homes": 2166,
       "meets_rule": true,
       "name": "plano_tx",
       "nodes": [
-        27,
+        24,
         30,
-        30,
+        29,
         30
       ],
       "reserve": false,
@@ -883,81 +910,81 @@
     },
     {
       "clean_nodes": [
-        19,
+        17,
         0,
-        22,
+        19,
         19
       ],
-      "homes": 3100,
+      "homes": 3103,
       "meets_rule": true,
       "name": "portland_sellwood_or",
       "nodes": [
-        19,
+        17,
         20,
-        22,
+        19,
         20
       ],
       "reserve": false,
       "split": "train",
-      "street_miles": 36.266729334828796,
+      "street_miles": 36.26664428651825,
       "upgraded_clean_on_both": false
     },
     {
       "clean_nodes": [
-        21,
+        19,
         0,
-        23,
-        22
+        24,
+        25
       ],
       "homes": 2600,
       "meets_rule": true,
       "name": "bozeman_mt",
       "nodes": [
+        19,
+        29,
         24,
-        24,
-        27,
-        24
+        29
       ],
       "reserve": false,
       "split": "train",
-      "street_miles": 57.47959228941453,
+      "street_miles": 57.48225048293597,
       "upgraded_clean_on_both": false
     },
     {
       "clean_nodes": [
-        10,
+        9,
         1,
-        15,
+        13,
         13
       ],
       "homes": 1298,
       "meets_rule": true,
       "name": "ames_ia",
       "nodes": [
-        12,
-        15,
-        16,
-        15
+        9,
+        13,
+        13,
+        13
       ],
       "reserve": false,
       "split": "train",
-      "street_miles": 35.722463951513376,
+      "street_miles": 35.73680071144205,
       "upgraded_clean_on_both": true
     },
     {
       "clean_nodes": [
-        13,
+        10,
         0,
         12,
-        12
+        11
       ],
       "homes": 1547,
       "meets_rule": true,
       "name": "brattleboro_vt",
       "nodes": [
-        13,
+        11,
         12,
-        14,
+        12,
         12
       ],
       "reserve": false,
@@ -967,18 +994,18 @@
     },
     {
       "clean_nodes": [
-        18,
+        15,
         0,
-        19,
+        17,
         18
       ],
       "homes": 1958,
       "meets_rule": true,
       "name": "kansas_city_brookside_mo",
       "nodes": [
-        19,
+        15,
         18,
-        20,
+        17,
         18
       ],
       "reserve": false,
@@ -990,38 +1017,38 @@
       "clean_nodes": [
         25,
         0,
-        30,
-        25
+        27,
+        26
       ],
-      "homes": 2744,
+      "homes": 2737,
       "meets_rule": true,
       "name": "tampa_seminole_heights_fl",
       "nodes": [
         25,
         27,
-        30,
+        27,
         27
       ],
       "reserve": false,
       "split": "calibrate",
-      "street_miles": 57.657027516961676,
+      "street_miles": 57.79559370795194,
       "upgraded_clean_on_both": false
     },
     {
       "clean_nodes": [
-        18,
+        17,
         0,
-        16,
-        15
+        19,
+        14
       ],
       "homes": 1702,
       "meets_rule": true,
       "name": "cary_nc",
       "nodes": [
-        18,
         17,
-        17,
-        17
+        19,
+        19,
+        19
       ],
       "reserve": false,
       "split": "calibrate",
@@ -1030,60 +1057,60 @@
     },
     {
       "clean_nodes": [
-        19,
+        17,
         0,
-        18,
-        18
+        19,
+        17
       ],
       "homes": 1954,
       "meets_rule": true,
       "name": "northampton_ma",
       "nodes": [
-        19,
-        18,
-        19,
-        18
+        17,
+        20,
+        20,
+        20
       ],
       "reserve": false,
       "split": "calibrate",
-      "street_miles": 33.94648692428333,
+      "street_miles": 33.94648692531264,
       "upgraded_clean_on_both": false
     },
     {
       "clean_nodes": [
         20,
         1,
-        22,
+        20,
         20
       ],
-      "homes": 3303,
+      "homes": 3302,
       "meets_rule": true,
       "name": "culver_city_ca",
       "nodes": [
         20,
         22,
-        23,
+        20,
         22
       ],
       "reserve": false,
       "split": "test",
-      "street_miles": 49.783971867554385,
+      "street_miles": 50.054267135019195,
       "upgraded_clean_on_both": true
     },
     {
       "clean_nodes": [
-        13,
+        10,
         0,
-        12,
+        13,
         9
       ],
       "homes": 1048,
       "meets_rule": true,
       "name": "lakewood_oh",
       "nodes": [
-        14,
         10,
-        12,
+        10,
+        13,
         10
       ],
       "reserve": false,
@@ -1093,19 +1120,19 @@
     },
     {
       "clean_nodes": [
-        26,
+        24,
         0,
-        25,
+        26,
         26
       ],
       "homes": 3634,
       "meets_rule": true,
       "name": "albany_ny",
       "nodes": [
-        26,
-        26,
+        24,
         27,
-        26
+        26,
+        27
       ],
       "reserve": false,
       "split": "test",
@@ -1114,7 +1141,7 @@
     },
     {
       "clean_nodes": [
-        21,
+        22,
         0,
         25,
         24
@@ -1123,21 +1150,21 @@
       "meets_rule": true,
       "name": "lexington_ky",
       "nodes": [
-        25,
+        22,
         24,
         25,
         24
       ],
       "reserve": false,
       "split": "test",
-      "street_miles": 43.09346521319099,
+      "street_miles": 43.070180648471556,
       "upgraded_clean_on_both": false
     },
     {
       "clean_nodes": [
         5,
         0,
-        6,
+        5,
         4
       ],
       "homes": 180,
@@ -1146,75 +1173,75 @@
       "nodes": [
         7,
         7,
-        8,
+        7,
         7
       ],
       "reserve": false,
       "split": "test",
-      "street_miles": 45.13971593245503,
+      "street_miles": 45.29460485940125,
       "upgraded_clean_on_both": false
     },
     {
       "clean_nodes": [
         6,
         0,
-        5,
-        6
+        6,
+        4
       ],
       "homes": 391,
       "meets_rule": true,
       "name": "wauwatosa_wi",
       "nodes": [
         8,
-        8,
         9,
-        8
+        8,
+        9
       ],
       "reserve": false,
       "split": "test",
-      "street_miles": 27.461094008535795,
+      "street_miles": 27.461976663524833,
       "upgraded_clean_on_both": false
     },
     {
       "clean_nodes": [
-        21,
+        19,
         0,
         19,
         20
       ],
-      "homes": 2135,
+      "homes": 2134,
       "meets_rule": true,
       "name": "albuquerque_nm",
       "nodes": [
-        21,
-        21,
-        21,
-        21
+        19,
+        20,
+        19,
+        20
       ],
       "reserve": false,
       "split": "test",
-      "street_miles": 56.642114084461696,
+      "street_miles": 56.641720638676084,
       "upgraded_clean_on_both": false
     },
     {
       "clean_nodes": [
-        11,
+        10,
         0,
-        12,
-        9
+        11,
+        10
       ],
       "homes": 973,
       "meets_rule": true,
       "name": "keene_nh",
       "nodes": [
-        12,
         10,
-        15,
-        10
+        12,
+        11,
+        12
       ],
       "reserve": false,
       "split": "test",
-      "street_miles": 42.94991060813771,
+      "street_miles": 43.02976437675,
       "upgraded_clean_on_both": false
     }
   ],

@@ -310,7 +310,8 @@ fn a_model_from_before_gives_the_same_answers_on_version_1_plant() {
             r.kind,
             proposal::rows::ComponentKind::Premises | proposal::rows::ComponentKind::DropCable
         )));
-        for r in &rows {
+        // A model trained before task 24 stops at the version 1 columns; one retrained since reads them all, and has none after it.
+        for r in rows.iter().filter(|_| trained.len() < FEATURE_NAMES.len()) {
             let extra = &r.x[trained.len()..];
             // The two kind flags are 0; no fittings, optics, per-port levels or second modem in a home to read.
             assert!(

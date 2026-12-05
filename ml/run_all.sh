@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Everything `docs/model-selection.md` reports, from nothing. Run from the repo root. A bit over two hours on 16 threads; all synthetic.
 set -euo pipefail
+cargo build --release -p datagen --examples
 cargo build --release -p datagen
 D=./target/release/datagen
 P=.venv/bin/python
 mkdir -p ml/data/fit ml/data/test
+# The model's column names, as the features crate lists them now; train.py labels the model with them.
+./target/release/examples/feature_names > ml/artifacts/feature_names.json
 $D rows ml/data/rows.jsonl 10 40 0 1
 $P ml/train.py ml/data/rows.jsonl ml/artifacts
 $P ml/train_gnn.py ml/data/rows.jsonl ml/artifacts 8 | tail -12
