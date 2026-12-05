@@ -122,7 +122,7 @@ On task 15's test maps, or step 15's three reserve areas if a test map has alrea
 
 ## Out of scope
 
-Retraining the GNN or spectrum model on these events, and wiring any of it into the twin. Weight-space editing. Fiber plant beyond a single link: rings, redundancy and splice points. Fire, lightning and surge, which have no notes yet. Upstream OFDMA curves.
+Retraining the GNN or spectrum model on these events, and wiring any of it into the twin. Weight-space editing. Fiber plant beyond a single link: rings, redundancy and splice points. Fire, lightning and surge, which have no notes yet (task 38 has since built fire and lightning in Operate). Upstream OFDMA curves.
 
 ## Acceptance
 

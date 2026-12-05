@@ -1,5 +1,5 @@
 {
-  "schema_version": "3",
+  "schema_version": "5",
   "components": [
     {
       "id": "amp-multi",
@@ -410,7 +410,8 @@
             "return_loss_db": 12.0
           }
         ],
-        "us_tx_mer_db": 44.0
+        "us_tx_mer_db": 44.0,
+        "agc_onset_dbmv": 0.0
       }
     },
     {
@@ -431,7 +432,17 @@
         "r_loop_ohm_per_kft": 1.7,
         "family": "500",
         "ampacity_a": 43.0,
-        "r_loop_k_temp": 0.004
+        "r_loop_k_temp": 0.004,
+        "structural_return_loss": [
+          {
+            "f_mhz": 5.0,
+            "return_loss_db": 30.0
+          },
+          {
+            "f_mhz": 1002.0,
+            "return_loss_db": 30.0
+          }
+        ]
       }
     },
     {

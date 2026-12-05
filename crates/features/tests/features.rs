@@ -218,7 +218,9 @@ fn a_transient_is_read_before_it_ends() {
 /// enter at a home.
 #[test]
 fn upstream_ingress_reaches_the_whole_return_band() {
-    use features::sampler::{ANALOG_MODULATOR_MHZ, VHF_LOW_CHANNELS_MHZ, sample_fault};
+    use features::sampler::{
+        ANALOG_MODULATOR_MHZ, FOREIGN_DOWNSTREAM_LO_MHZ, VHF_LOW_CHANNELS_MHZ, sample_fault,
+    };
     use schema::work_order::CauseClass;
     use sim::rng::Rng;
     let draws = |fixture: &Fixture| -> Vec<(f64, f64, bool)> {
@@ -249,6 +251,19 @@ fn upstream_ingress_reaches_the_whole_return_band() {
             .any(|(a, b)| (f - (a + b) / 2.0).abs() < 1e-9 && (bw - (b - a)).abs() < 1e-9)
     };
     let modulator = |f: f64| ANALOG_MODULATOR_MHZ.iter().any(|m| (f - m).abs() < 1e-9);
+    // Task 34: a former customer's fiber downstream, from 54 MHz to the top of the return band, at a home.
+    let foreign = |fixture: &Fixture, draws: &[(f64, f64, bool)]| -> usize {
+        let (_, hi) = sim::walk::us_band(&fixture.profile);
+        let lo = FOREIGN_DOWNSTREAM_LO_MHZ;
+        let hits: Vec<_> = draws
+            .iter()
+            .filter(|(f, bw, _)| {
+                (f - (lo + hi) / 2.0).abs() < 1e-9 && (bw - (hi - lo)).abs() < 1e-9
+            })
+            .collect();
+        assert!(hits.iter().all(|(_, _, home)| *home));
+        hits.len()
+    };
 
     // The full high-split plan carries OFDMA from 40 to 135 MHz, so both in-home families land there, at a home.
     let mut full = high();
@@ -265,10 +280,13 @@ fn upstream_ingress_reaches_the_whole_return_band() {
         .collect();
     assert!(!vhf_draws.is_empty() && !mod_draws.is_empty());
     assert!(vhf_draws.iter().chain(&mod_draws).all(|(_, _, home)| *home));
+    assert!(foreign(&full, &full_draws) > 0);
 
     // The rows' high-split plan has nothing between 38.8 and 108.5 MHz: draws reach its OFDMA, and none lands in the gap.
     let high_draws = draws(&high());
     assert!(high_draws.iter().any(|(f, _, _)| *f > 108.5));
+    // Its band reaches the rows' OFDMA, so unlike VHF and the modulator it lands in training rows too.
+    assert!(foreign(&high(), &high_draws) > 0);
     for (f, bw, _) in &high_draws {
         assert!(!(40.0..108.5).contains(f), "{f}");
         assert!(!vhf(*f, *bw) && !modulator(*f));
@@ -276,7 +294,9 @@ fn upstream_ingress_reaches_the_whole_return_band() {
 
     // On low-split, VHF is outside the return band, so none is drawn there.
     let (lo, hi) = sim::walk::us_band(&low().profile);
-    for (f, bw, _) in draws(&low()) {
+    let low_draws = draws(&low());
+    assert_eq!(foreign(&low(), &low_draws), 0);
+    for (f, bw, _) in low_draws {
         assert!(f > lo && f < hi, "{f}");
         assert!(!vhf(f, bw) && !modulator(f));
     }

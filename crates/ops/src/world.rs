@@ -9,9 +9,11 @@ use diagnosis::outage::{LostWay, OutageVerdict, read_outage};
 use features::sampler::{DamageKind, sample_damage_event, sample_fault, sample_fiber_fault};
 use plant_graph::PlantGraph;
 use schema::common::{EdgeId, ElementId, LonLat, Origin, ServiceGroupId, Timestamp};
-use schema::component::ComponentLibrary;
+use schema::component::{ComponentLibrary, ComponentSpec};
 use schema::environment::{Environment, EnvironmentSample};
-use schema::fault::{CutEnd, Fault, FaultKind, FaultSet, Location, Onset};
+use schema::fault::{
+    CutEnd, Fault, FaultKind, FaultSet, Location, NodeFailureMode, Onset, Schedule,
+};
 use schema::fiber::FiberPlant;
 use schema::fiber_fault::{FiberFault, FiberFaultKind};
 use schema::observation::{ChannelUsability, ModemObservation, RegState};
@@ -49,7 +51,7 @@ const FT_PER_MILE: f64 = 5280.0;
 /// The twin's reading acts on a node with at least this many modems not operational.
 const READING_MODEMS: usize = 3;
 /// Every rate the world reads; a rates file missing one is refused.
-const REQUIRED: [&str; 33] = [
+const REQUIRED: [&str; 37] = [
     "callback_hours",
     "redial_min",
     "utility_outages_per_home_year",
@@ -83,6 +85,10 @@ const REQUIRED: [&str; 33] = [
     "repair_fiber_min",
     "no_trouble_found_min",
     "twin_reading_delay_min",
+    "lightning_strikes_per_sq_mile_storm_hour",
+    "lightning_damage_chance",
+    "lightning_damage_ft",
+    "fire_outage_hours",
 ];
 
 /// Why a world can't be made or run.
@@ -181,6 +187,18 @@ pub enum Action {
     },
     /// A fiber cable cut.
     FiberCut,
+    /// Lightning strikes a point: the actives and supplies near it may fail (task 38).
+    Lightning {
+        /// Where it strikes.
+        at: LonLat,
+    },
+    /// A fire burns the aerial plant inside a circle, and the power company cuts power there (task 38).
+    Fire {
+        /// Its centre.
+        center: LonLat,
+        /// Its radius, feet.
+        radius_ft: f64,
+    },
 }
 
 /// A home's service, as its household lives it.
@@ -224,6 +242,29 @@ struct NodeFacts {
     devices: usize,
     structures: Vec<ElementId>,
     supplies: Vec<(ElementId, LonLat, BTreeSet<EdgeId>)>,
+    /// What lightning or fire can kill, in id order: actives, supplies and taps, each with where it is and whether it's on
+    /// aerial plant.
+    exposed: Vec<Exposed>,
+}
+
+/// One thing a strike or a fire can kill.
+#[derive(Debug, Clone, PartialEq)]
+struct Exposed {
+    id: ElementId,
+    geo: LonLat,
+    what: ExposedKind,
+    aerial: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum ExposedKind {
+    Amp,
+    AnalogNode,
+    /// A plant supply, by its output voltage.
+    Supply {
+        v_out: f64,
+    },
+    Tap,
 }
 
 #[derive(Debug, Clone)]
@@ -235,6 +276,9 @@ struct Prepared {
     homes_per_outage: f64,
     homes: usize,
     fiber_miles: f64,
+    /// The box lightning strikes in: the region's plant, padded, south-west and north-east corners, and its area in square
+    /// miles.
+    strike_box: Option<(LonLat, LonLat, f64)>,
 }
 
 #[derive(Debug, Clone)]
@@ -385,6 +429,91 @@ fn rate(map: &BTreeMap<String, f64>, key: &str) -> f64 {
     map.get(key).copied().unwrap_or(0.0)
 }
 
+/// How far past the plant lightning can still strike, feet: some strikes miss it.
+const STRIKE_PAD_FT: f64 = 500.0;
+
+fn strike_box(facts: &[NodeFacts]) -> Option<(LonLat, LonLat, f64)> {
+    let points: Vec<LonLat> = facts
+        .iter()
+        .flat_map(|f| {
+            f.geo
+                .values()
+                .copied()
+                .chain(f.exposed.iter().map(|x| x.geo))
+        })
+        .collect();
+    let first = *points.first()?;
+    let (mut sw, mut ne) = (first, first);
+    for p in &points {
+        sw.lon_deg = sw.lon_deg.min(p.lon_deg);
+        sw.lat_deg = sw.lat_deg.min(p.lat_deg);
+        ne.lon_deg = ne.lon_deg.max(p.lon_deg);
+        ne.lat_deg = ne.lat_deg.max(p.lat_deg);
+    }
+    let mid_lat = (sw.lat_deg + ne.lat_deg) / 2.0;
+    let east = |a: LonLat, b: LonLat| {
+        dist_ft(
+            LonLat {
+                lon_deg: a.lon_deg,
+                lat_deg: mid_lat,
+            },
+            LonLat {
+                lon_deg: b.lon_deg,
+                lat_deg: mid_lat,
+            },
+        )
+    };
+    let north = |a: LonLat, b: LonLat| {
+        dist_ft(
+            LonLat {
+                lon_deg: a.lon_deg,
+                lat_deg: a.lat_deg,
+            },
+            LonLat {
+                lon_deg: a.lon_deg,
+                lat_deg: b.lat_deg,
+            },
+        )
+    };
+    let (w_ft, h_ft) = (east(sw, ne), north(sw, ne));
+    // Pad by the same feet each way, in degrees at the box's latitude.
+    let deg_lat = (ne.lat_deg - sw.lat_deg) / h_ft.max(1.0);
+    let deg_lon = (ne.lon_deg - sw.lon_deg) / w_ft.max(1.0);
+    let (pad_lat, pad_lon) = if h_ft > 1.0 && w_ft > 1.0 {
+        (STRIKE_PAD_FT * deg_lat, STRIKE_PAD_FT * deg_lon)
+    } else {
+        // A point: about 364,000 ft to a degree of latitude.
+        let d = STRIKE_PAD_FT / 364_000.0;
+        (d, d / mid_lat.to_radians().cos().max(0.1))
+    };
+    sw.lat_deg -= pad_lat;
+    sw.lon_deg -= pad_lon;
+    ne.lat_deg += pad_lat;
+    ne.lon_deg += pad_lon;
+    let area_sq_mi = east(sw, ne) * north(sw, ne) / (FT_PER_MILE * FT_PER_MILE);
+    Some((sw, ne, area_sq_mi))
+}
+
+/// The point of segment `a`–`b` nearest `p`: its share of the way from `a`, and its distance from `p` in feet, on a flat
+/// local plane.
+fn nearest_on_segment(a: LonLat, b: LonLat, p: LonLat) -> (f64, f64) {
+    let lat = ((a.lat_deg + b.lat_deg) / 2.0).to_radians();
+    let xy = |q: LonLat| ((q.lon_deg - a.lon_deg) * lat.cos(), q.lat_deg - a.lat_deg);
+    let (bx, by) = xy(b);
+    let (px, py) = xy(p);
+    let len2 = bx * bx + by * by;
+    let share = if len2 > 0.0 {
+        ((px * bx + py * by) / len2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let at = LonLat {
+        lon_deg: a.lon_deg + share * (b.lon_deg - a.lon_deg),
+        lat_deg: a.lat_deg + share * (b.lat_deg - a.lat_deg),
+    };
+    (share, dist_ft(at, p))
+}
+
 fn exp_draw(rng: &mut Rng, mean: f64) -> f64 {
     -mean * (1.0 - rng.uniform()).max(1e-12).ln()
 }
@@ -526,6 +655,53 @@ fn facts_of(input: &NodeInput, library: &ComponentLibrary) -> Result<NodeFacts, 
             (supply.id.clone(), at, run)
         })
         .collect();
+    // An element is on aerial plant if a span it touches is aerial.
+    let on_aerial = |id: &ElementId| {
+        plant.edges.iter().any(|e| {
+            (&e.from.element_id == id || &e.to.element_id == id)
+                && span_install.get(&e.id) == Some(&Installation::Aerial)
+        })
+    };
+    let mut exposed: Vec<Exposed> = plant
+        .elements
+        .iter()
+        .filter_map(|e| {
+            let what = match e.kind {
+                ElementKind::Amp { .. } => ExposedKind::Amp,
+                ElementKind::Node { .. } => ExposedKind::AnalogNode,
+                ElementKind::Tap => ExposedKind::Tap,
+                _ => return None,
+            };
+            Some(Exposed {
+                id: e.id.clone(),
+                geo: e.geo.or_else(|| geo.get(&e.id).copied())?,
+                what,
+                aerial: on_aerial(&e.id),
+            })
+        })
+        .collect();
+    for supply in &plant.power_supplies {
+        let Some(v_out) = library
+            .get(&supply.component_ref)
+            .and_then(|c| match &c.spec {
+                ComponentSpec::PowerSupply(p) => Some(p.v_out),
+                _ => None,
+            })
+        else {
+            continue;
+        };
+        let at = supply
+            .geo
+            .or_else(|| geo.get(&supply.feeds).copied())
+            .unwrap_or(root_geo);
+        exposed.push(Exposed {
+            id: supply.id.clone(),
+            geo: at,
+            what: ExposedKind::Supply { v_out },
+            aerial: on_aerial(&supply.feeds),
+        });
+    }
+    exposed.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(NodeFacts {
         sg: plant.service_group.clone(),
         root: root.id.clone(),
@@ -548,6 +724,7 @@ fn facts_of(input: &NodeInput, library: &ComponentLibrary) -> Result<NodeFacts, 
         taps,
         structures,
         supplies,
+        exposed,
     })
 }
 
@@ -840,6 +1017,14 @@ impl World {
                     let mut rng = Rng::derive(self.inputs.seed, &[t as u64, 7003]);
                     self.fiber_cut(&mut rng);
                 }
+                Action::Lightning { at } => {
+                    let mut rng = Rng::derive(self.inputs.seed, &[t as u64, 7004]);
+                    self.strike(at, &mut rng, true);
+                }
+                Action::Fire { center, radius_ft } => {
+                    let mut rng = Rng::derive(self.inputs.seed, &[t as u64, 7005]);
+                    self.burn(center, radius_ft, &mut rng);
+                }
             }
         }
         Ok(())
@@ -900,7 +1085,281 @@ impl World {
             }
             self.fire(hazard, &mut rng)?;
         }
+        self.lightning(rain);
         Ok(())
+    }
+
+    /// Lightning in a storm: strikes over the region's box at a rate per square mile and storm hour, linear in rain, since
+    /// convective rain and lightning come together (approx). Weather, like the power company's rate, so the demo's
+    /// intensity doesn't raise it.
+    fn lightning(&mut self, rain_mm_per_hr: f64) {
+        let Some((sw, ne, area_sq_mi)) = self.prep.strike_box else {
+            return;
+        };
+        if rain_mm_per_hr <= 0.0 {
+            return;
+        }
+        let per_hour = rate(&self.prep.rates, "lightning_strikes_per_sq_mile_storm_hour")
+            * area_sq_mi
+            * rain_mm_per_hr
+            / 10.0;
+        let p = 1.0 - (-per_hour / 60.0).exp();
+        let mut rng = Rng::derive(self.inputs.seed, &[self.t_s as u64, hash_str("lightning")]);
+        if rng.uniform() >= p {
+            return;
+        }
+        let at = LonLat {
+            lon_deg: rng.range(sw.lon_deg, ne.lon_deg),
+            lat_deg: rng.range(sw.lat_deg, ne.lat_deg),
+        };
+        self.strike(at, &mut rng, false);
+    }
+
+    /// One strike: each active and plant supply fails with a chance that falls with its distance from the strike (approx:
+    /// no source gives how a surge spreads along the strand or the coax), each drawn on its own, in a fixed order. A storm's
+    /// strike that fails nothing isn't told, or a storm's dozens of misses would bury the story; a placed one is.
+    fn strike(&mut self, at: LonLat, rng: &mut Rng, placed: bool) {
+        let chance = rate(&self.prep.rates, "lightning_damage_chance");
+        let reach_ft = rate(&self.prep.rates, "lightning_damage_ft").max(1.0);
+        let prep = Arc::clone(&self.prep);
+        let mut hit = Vec::new();
+        for (n, f) in prep.facts.iter().enumerate() {
+            for x in &f.exposed {
+                if x.what == ExposedKind::Tap {
+                    continue;
+                }
+                let d = dist_ft(at, x.geo);
+                if rng.uniform() < chance * (-d / reach_ft).exp() {
+                    hit.push((n, x));
+                }
+            }
+        }
+        let count = hit.len();
+        if count == 0 && !placed {
+            return;
+        }
+        for (n, x) in hit {
+            let fault = self.killed(x);
+            self.push_trouble(Some(n), fault, "a lightning strike");
+        }
+        self.say(
+            match count {
+                0 => "Lightning strikes, and nothing in the plant fails".to_string(),
+                1 => "Lightning strikes, and one active or supply fails".to_string(),
+                c => format!("Lightning strikes, and {c} actives or supplies fail"),
+            },
+            Some(at),
+            true,
+        );
+    }
+
+    /// What a strike or a fire leaves of an exposed element, as a fault of a kind the sim has.
+    fn killed(&self, x: &Exposed) -> Fault {
+        let kind = match x.what {
+            ExposedKind::Amp => FaultKind::AmpDrift {
+                amp_id: x.id.clone(),
+                state: schema::fault::AmpState::Failed,
+            },
+            ExposedKind::AnalogNode => FaultKind::AnalogNodeFailure {
+                node_id: x.id.clone(),
+                mode: NodeFailureMode::Power,
+                repair_s: None,
+            },
+            // Its output gone: a sag by all of it (the change is signed, a fall negative), every hour, so everything it feeds
+            // drops out (§6.3).
+            ExposedKind::Supply { v_out } => FaultKind::PowerSupplySag {
+                psu_id: x.id.clone(),
+                v_delta: -v_out,
+                schedule: Schedule {
+                    hourly_multipliers: [1.0; 24],
+                },
+                hum_pct_pp: None,
+            },
+            ExposedKind::Tap => FaultKind::DamagedDevice {
+                element_id: x.id.clone(),
+                through_loss_db: 40.0,
+                return_loss_db: 1.0,
+                ports_lost: Vec::new(),
+                ingress_power_dbmv: None,
+                cpd_second_order_dbmv_per_mhz: None,
+            },
+        };
+        Fault {
+            onset: Onset::Ramp {
+                start: Timestamp(self.t_s),
+                end: Timestamp(self.t_s),
+            },
+            kind,
+        }
+    }
+
+    /// A fire: the aerial plant inside the circle burns and buried plant survives (approx); the power company de-energizes
+    /// the circle.
+    fn burn(&mut self, center: LonLat, radius_ft: f64, rng: &mut Rng) {
+        let prep = Arc::clone(&self.prep);
+        let t = self.t_s;
+        let mut burned = 0;
+        for (n, f) in prep.facts.iter().enumerate() {
+            let plant = &self.inputs.nodes[n].plant;
+            // Each aerial span through the circle, cut at its point nearest the centre.
+            let mut cuts = Vec::new();
+            for e in &plant.edges {
+                let EdgeKind::Span {
+                    len_ft,
+                    installation: Installation::Aerial,
+                    ..
+                } = &e.kind
+                else {
+                    continue;
+                };
+                let (Some(a), Some(b)) =
+                    (f.geo.get(&e.from.element_id), f.geo.get(&e.to.element_id))
+                else {
+                    continue;
+                };
+                let (share, d) = nearest_on_segment(*a, *b, center);
+                if d <= radius_ft {
+                    cuts.push((e.id.clone(), share * len_ft));
+                }
+            }
+            cuts.sort_by(|a, b| a.0.cmp(&b.0));
+            for (span_id, pos_ft) in cuts {
+                let end = if rng.uniform() < 0.5 {
+                    CutEnd::Open
+                } else {
+                    CutEnd::Shorted
+                };
+                let fault = Fault {
+                    onset: Onset::Ramp {
+                        start: Timestamp(t),
+                        end: Timestamp(t),
+                    },
+                    kind: FaultKind::SpanCut {
+                        span_id,
+                        pos_ft,
+                        end,
+                        repair_s: None,
+                    },
+                };
+                self.push_trouble(Some(n), fault, "a fire");
+                burned += 1;
+            }
+            for x in f
+                .exposed
+                .iter()
+                .filter(|x| x.aerial && dist_ft(center, x.geo) <= radius_ft)
+            {
+                let mut fault = self.killed(x);
+                if let FaultKind::DamagedDevice { ports_lost, .. } = &mut fault.kind {
+                    // A burned tap loses every port.
+                    if let Ok(graph) = self.graph_of(n) {
+                        *ports_lost = graph
+                            .child_edges(&x.id)
+                            .iter()
+                            .filter(|e| matches!(e.kind, EdgeKind::Drop { .. }))
+                            .map(|e| e.from.port.clone())
+                            .collect();
+                    }
+                }
+                self.push_trouble(Some(n), fault, "a fire");
+                burned += 1;
+            }
+        }
+        let fibers = self.burn_fiber(center, radius_ft);
+        let hours = exp_draw(rng, rate(&prep.rates, "fire_outage_hours")).clamp(1.0, 96.0);
+        self.say(
+            format!(
+                "A fire burns {burned} pieces of aerial plant{} within {radius_ft:.0} ft",
+                if fibers > 0 {
+                    format!(
+                        " and {fibers} fiber cable{}",
+                        if fibers == 1 { "" } else { "s" }
+                    )
+                } else {
+                    String::new()
+                }
+            ),
+            Some(center),
+            true,
+        );
+        self.utility_outage(
+            center,
+            radius_ft,
+            hours * 3600.0,
+            "The power company cuts power around the fire",
+        );
+    }
+
+    /// Each aerial fiber cable whose route enters the circle, cut at the route point nearest the centre.
+    fn burn_fiber(&mut self, center: LonLat, radius_ft: f64) -> usize {
+        let Some(fiber) = self.inputs.fiber.clone() else {
+            return 0;
+        };
+        let mut count = 0;
+        for cable in &fiber.cables {
+            if cable.installation != Installation::Aerial || cable.path.is_empty() {
+                continue;
+            }
+            let along: Vec<f64> = cable
+                .path
+                .iter()
+                .scan((0.0, None::<LonLat>), |(sum, prev), p| {
+                    if let Some(q) = prev {
+                        *sum += dist_ft(*q, p.geo);
+                    }
+                    *prev = Some(p.geo);
+                    Some(*sum)
+                })
+                .collect();
+            let Some((i, d)) = cable
+                .path
+                .iter()
+                .map(|p| dist_ft(center, p.geo))
+                .enumerate()
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+            else {
+                continue;
+            };
+            if d > radius_ft {
+                continue;
+            }
+            let route_ft = along.last().copied().unwrap_or(0.0);
+            let pos_ft = if route_ft > 0.0 {
+                along[i] / route_ft * cable.len_ft
+            } else {
+                0.0
+            };
+            let id = self.id();
+            self.next_trouble += 1;
+            self.troubles.push(Trouble {
+                id,
+                seq: self.next_trouble,
+                node: None,
+                fault: None,
+                fiber: Some(FiberFault {
+                    onset: Onset::Ramp {
+                        start: Timestamp(self.t_s),
+                        end: Timestamp(self.t_s),
+                    },
+                    kind: FiberFaultKind::FiberCut {
+                        cable: cable.id.clone(),
+                        pos_ft,
+                        repair_s: None,
+                    },
+                }),
+                began_s: self.t_s,
+                label: "a fire".into(),
+                first_call: None,
+                first_dispatch: None,
+                fixed: false,
+                ends_s: None,
+            });
+            count += 1;
+        }
+        if count > 0 {
+            self.relink();
+        }
+        count
     }
 
     fn pick_node(&self, rng: &mut Rng, weight: &dyn Fn(&NodeFacts) -> f64) -> Option<usize> {
@@ -1040,11 +1499,17 @@ impl World {
     }
 
     fn add_trouble(&mut self, node: Option<usize>, fault: Fault, label: &str) {
-        let id = self.id();
         let geo = node.and_then(|n| self.fault_geo(n, &fault.kind));
         let place = node
             .map(|n| self.prep.facts[n].sg.to_string())
             .unwrap_or_default();
+        self.push_trouble(node, fault, label);
+        self.say(format!("{} on {place}", capital(label)), geo, true);
+    }
+
+    /// A trouble with no line in the feed, for one event that makes many.
+    fn push_trouble(&mut self, node: Option<usize>, fault: Fault, label: &str) {
+        let id = self.id();
         self.next_trouble += 1;
         self.troubles.push(Trouble {
             id,
@@ -1062,7 +1527,6 @@ impl World {
         if let Some(n) = node {
             self.nodes[n].dirty = true;
         }
-        self.say(format!("{} on {place}", capital(label)), geo, true);
     }
 
     fn utility_outage(&mut self, center: LonLat, radius_ft: f64, repair_s: f64, text: &str) {
@@ -1335,7 +1799,11 @@ impl World {
         let f = &self.prep.facts[n];
         match place_of(kind) {
             Place::Span(s) => self.span_geo(n, &s),
-            Place::Element(e) | Place::Modem(e) => f.geo.get(&e).copied(),
+            Place::Element(e) | Place::Modem(e) => f
+                .geo
+                .get(&e)
+                .copied()
+                .or_else(|| f.supplies.iter().find(|s| s.0 == e).map(|s| s.1)),
             Place::Area(c) => Some(c),
             Place::None => None,
         }
@@ -2355,9 +2823,9 @@ impl World {
                         r("repair_cable_min")
                     }
                 }
-                FaultKind::AmpDrift { .. } | FaultKind::AnalogNodeFailure { .. } => {
-                    r("repair_active_min")
-                }
+                FaultKind::AmpDrift { .. }
+                | FaultKind::AnalogNodeFailure { .. }
+                | FaultKind::PowerSupplySag { .. } => r("repair_active_min"),
                 _ => r("repair_quick_min"),
             },
             Some(Found::Fiber(_)) => r("repair_fiber_min"),
@@ -2407,7 +2875,8 @@ impl World {
                     .find(|s| &s.0 == supply)
                     .map(|s| s.2.clone())
                     .unwrap_or_default();
-                (BTreeSet::new(), run)
+                // The supply itself, as well as its run: a dead supply is found at the supply (task 38).
+                ([supply.clone()].into(), run)
             }
             JobTarget::Fiber { .. } => {
                 return self
@@ -2587,6 +3056,7 @@ fn place_of(kind: &FaultKind) -> Place {
         FaultKind::WaterInDevice { element_id, .. }
         | FaultKind::DamagedDevice { element_id, .. } => Place::Element(element_id.clone()),
         FaultKind::AnalogNodeFailure { node_id, .. } => Place::Element(node_id.clone()),
+        FaultKind::PowerSupplySag { psu_id, .. } => Place::Element(psu_id.clone()),
         FaultKind::BadDrop { modem_id, .. } => Place::Modem(modem_id.clone()),
         FaultKind::UtilityOutage { center, .. } => Place::Area(*center),
         _ => Place::None,
@@ -2723,6 +3193,7 @@ fn prepare(inputs: &WorldInputs) -> Result<Prepared, WorldError> {
             })
         })
         .collect();
+    let strike_box = strike_box(&facts);
     Ok(Prepared {
         streets,
         cables,
@@ -2731,6 +3202,7 @@ fn prepare(inputs: &WorldInputs) -> Result<Prepared, WorldError> {
         homes_per_outage,
         homes,
         fiber_miles,
+        strike_box,
     })
 }
 

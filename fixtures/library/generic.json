@@ -1,5 +1,5 @@
 {
-  "schema_version": "3",
+  "schema_version": "5",
   "components": [
     {
       "id": "node-generic-1002",
@@ -658,7 +658,33 @@
         "atten_b": 0.00046,
         "k_temp": 0.002,
         "v_f": 0.87,
-        "r_loop_ohm_per_kft": 1.7
+        "r_loop_ohm_per_kft": 1.7,
+        "structural_return_loss": [
+          {
+            "f_mhz": 5.0,
+            "return_loss_db": 30.0
+          },
+          {
+            "f_mhz": 1002.0,
+            "return_loss_db": 30.0
+          },
+          {
+            "f_mhz": 1003.0,
+            "return_loss_db": 24.0
+          },
+          {
+            "f_mhz": 1218.0,
+            "return_loss_db": 24.0
+          },
+          {
+            "f_mhz": 1219.0,
+            "return_loss_db": 20.0
+          },
+          {
+            "f_mhz": 3000.0,
+            "return_loss_db": 20.0
+          }
+        ]
       }
     },
     {
@@ -676,7 +702,25 @@
         "atten_b": 0.000136,
         "k_temp": 0.002,
         "v_f": 0.85,
-        "r_loop_ohm_per_kft": 41.16
+        "r_loop_ohm_per_kft": 41.16,
+        "structural_return_loss": [
+          {
+            "f_mhz": 5.0,
+            "return_loss_db": 20.0
+          },
+          {
+            "f_mhz": 1218.0,
+            "return_loss_db": 20.0
+          },
+          {
+            "f_mhz": 1219.0,
+            "return_loss_db": 15.0
+          },
+          {
+            "f_mhz": 3000.0,
+            "return_loss_db": 15.0
+          }
+        ]
       }
     },
     {
@@ -692,7 +736,7 @@
       "spec": {
         "generation": "D30",
         "impl_mer_db": 40.0,
-        "nf_db": 10.0,
+        "nf_db": 7.0,
         "return_loss_db": 18.0,
         "tx_max_total_dbmv": 57.0,
         "capability": {
@@ -724,7 +768,8 @@
             "CmSnmp",
             "CmtsSnmp"
           ]
-        }
+        },
+        "agc_onset_dbmv": 0.0
       }
     },
     {
@@ -740,7 +785,7 @@
       "spec": {
         "generation": "D30",
         "impl_mer_db": 41.5,
-        "nf_db": 8.0,
+        "nf_db": 5.0,
         "return_loss_db": 22.0,
         "tx_max_total_dbmv": 57.0,
         "capability": {
@@ -772,7 +817,8 @@
             "CmSnmp",
             "CmtsSnmp"
           ]
-        }
+        },
+        "agc_onset_dbmv": 0.0
       },
       "tolerance": {
         "nf_db": 1.0,
@@ -792,7 +838,7 @@
       "spec": {
         "generation": "D30",
         "impl_mer_db": 38.0,
-        "nf_db": 12.0,
+        "nf_db": 9.0,
         "return_loss_db": 12.0,
         "tx_max_total_dbmv": 57.0,
         "capability": {
@@ -824,7 +870,8 @@
             "CmSnmp",
             "CmtsSnmp"
           ]
-        }
+        },
+        "agc_onset_dbmv": 0.0
       },
       "tolerance": {
         "nf_db": 1.0,
@@ -844,7 +891,7 @@
       "spec": {
         "generation": "D31",
         "impl_mer_db": 44.0,
-        "nf_db": 10.0,
+        "nf_db": 7.0,
         "return_loss_db": 18.0,
         "tx_max_total_dbmv": 65.0,
         "us_tx_mer_db": 44.0,
@@ -878,7 +925,8 @@
             "CmTftp",
             "CmtsSnmp"
           ]
-        }
+        },
+        "agc_onset_dbmv": 0.0
       }
     },
     {
@@ -894,7 +942,7 @@
       "spec": {
         "generation": "D31",
         "impl_mer_db": 46.5,
-        "nf_db": 8.0,
+        "nf_db": 5.0,
         "return_loss_db": 22.0,
         "tx_max_total_dbmv": 65.0,
         "us_tx_mer_db": 44.0,
@@ -928,7 +976,8 @@
             "CmTftp",
             "CmtsSnmp"
           ]
-        }
+        },
+        "agc_onset_dbmv": 0.0
       },
       "tolerance": {
         "nf_db": 1.0,
@@ -948,7 +997,7 @@
       "spec": {
         "generation": "D31",
         "impl_mer_db": 42.0,
-        "nf_db": 12.0,
+        "nf_db": 9.0,
         "return_loss_db": 12.0,
         "tx_max_total_dbmv": 65.0,
         "us_tx_mer_db": 44.0,
@@ -982,7 +1031,8 @@
             "CmTftp",
             "CmtsSnmp"
           ]
-        }
+        },
+        "agc_onset_dbmv": 0.0
       },
       "tolerance": {
         "nf_db": 1.0,
@@ -2290,7 +2340,96 @@
         "port_isolation_db": 25.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2329,7 +2468,96 @@
         "port_isolation_db": 25.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2368,7 +2596,96 @@
         "port_isolation_db": 25.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2407,7 +2724,96 @@
         "port_isolation_db": 25.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2446,7 +2852,96 @@
         "port_isolation_db": 25.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2485,7 +2980,96 @@
         "port_isolation_db": 25.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2524,7 +3108,96 @@
         "port_isolation_db": 25.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2563,7 +3236,96 @@
         "port_isolation_db": 25.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2602,7 +3364,96 @@
         "port_isolation_db": 25.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2641,7 +3492,64 @@
         "port_isolation_db": 30.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2680,7 +3588,64 @@
         "port_isolation_db": 30.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2719,7 +3684,64 @@
         "port_isolation_db": 30.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2758,7 +3780,64 @@
         "port_isolation_db": 30.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2797,7 +3876,64 @@
         "port_isolation_db": 30.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2836,7 +3972,64 @@
         "port_isolation_db": 30.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2875,7 +4068,64 @@
         "port_isolation_db": 30.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2914,7 +4164,64 @@
         "port_isolation_db": 30.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2953,7 +4260,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -2993,7 +4357,67 @@
         "return_loss_db": 18.0,
         "power_passing": false,
         "plugin_family": "generic-faceplate",
-        "terminating": true
+        "terminating": true,
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -3033,7 +4457,67 @@
         "return_loss_db": 18.0,
         "power_passing": false,
         "plugin_family": "generic-faceplate",
-        "terminating": true
+        "terminating": true,
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 749.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 750.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -3073,7 +4557,51 @@
         "return_loss_db": 18.0,
         "power_passing": false,
         "plugin_family": "generic-faceplate",
-        "terminating": true
+        "terminating": true,
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -3113,7 +4641,51 @@
         "return_loss_db": 18.0,
         "power_passing": false,
         "plugin_family": "generic-faceplate",
-        "terminating": true
+        "terminating": true,
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -3153,7 +4725,51 @@
         "return_loss_db": 18.0,
         "power_passing": false,
         "plugin_family": "generic-faceplate",
-        "terminating": true
+        "terminating": true,
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -3193,7 +4809,51 @@
         "return_loss_db": 18.0,
         "power_passing": false,
         "plugin_family": "generic-faceplate",
-        "terminating": true
+        "terminating": true,
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -3326,7 +4986,33 @@
         "r_loop_ohm_per_kft": 0.77,
         "family": "750",
         "ampacity_a": 67.0,
-        "r_loop_k_temp": 0.004
+        "r_loop_k_temp": 0.004,
+        "structural_return_loss": [
+          {
+            "f_mhz": 5.0,
+            "return_loss_db": 30.0
+          },
+          {
+            "f_mhz": 1002.0,
+            "return_loss_db": 30.0
+          },
+          {
+            "f_mhz": 1003.0,
+            "return_loss_db": 24.0
+          },
+          {
+            "f_mhz": 1218.0,
+            "return_loss_db": 24.0
+          },
+          {
+            "f_mhz": 1219.0,
+            "return_loss_db": 20.0
+          },
+          {
+            "f_mhz": 3000.0,
+            "return_loss_db": 20.0
+          }
+        ]
       }
     },
     {
@@ -3347,7 +5033,25 @@
         "r_loop_ohm_per_kft": 20.0,
         "family": "series-11",
         "ampacity_a": 12.8,
-        "r_loop_k_temp": 0.004
+        "r_loop_k_temp": 0.004,
+        "structural_return_loss": [
+          {
+            "f_mhz": 5.0,
+            "return_loss_db": 20.0
+          },
+          {
+            "f_mhz": 1218.0,
+            "return_loss_db": 20.0
+          },
+          {
+            "f_mhz": 1219.0,
+            "return_loss_db": 15.0
+          },
+          {
+            "f_mhz": 3000.0,
+            "return_loss_db": 15.0
+          }
+        ]
       }
     },
     {
@@ -4836,7 +6540,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -4875,7 +6636,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -4914,7 +6732,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -4953,7 +6828,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -4992,7 +6924,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -5031,7 +7020,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -5682,7 +7728,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -5721,7 +7824,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -5760,7 +7920,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -5799,7 +8016,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -5838,7 +8112,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -5877,7 +8208,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -5916,7 +8304,64 @@
         "port_isolation_db": 32.0,
         "return_loss_db": 18.0,
         "power_passing": true,
-        "plugin_family": "generic-faceplate"
+        "plugin_family": "generic-faceplate",
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "Through",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -5956,7 +8401,51 @@
         "return_loss_db": 18.0,
         "power_passing": false,
         "plugin_family": "generic-faceplate",
-        "terminating": true
+        "terminating": true,
+        "return_loss_by_port": [
+          {
+            "port": "Input",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          },
+          {
+            "port": "TapPort",
+            "points": [
+              {
+                "f_mhz": 5.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 9.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 10.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1000.0,
+                "return_loss_db": 17.0
+              },
+              {
+                "f_mhz": 1001.0,
+                "return_loss_db": 16.0
+              },
+              {
+                "f_mhz": 1218.0,
+                "return_loss_db": 16.0
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -5975,7 +8464,33 @@
         "k_temp": 0.002,
         "v_f": 0.87,
         "r_loop_ohm_per_kft": 1.7,
-        "family": "500"
+        "family": "500",
+        "structural_return_loss": [
+          {
+            "f_mhz": 5.0,
+            "return_loss_db": 30.0
+          },
+          {
+            "f_mhz": 1002.0,
+            "return_loss_db": 30.0
+          },
+          {
+            "f_mhz": 1003.0,
+            "return_loss_db": 24.0
+          },
+          {
+            "f_mhz": 1218.0,
+            "return_loss_db": 24.0
+          },
+          {
+            "f_mhz": 1219.0,
+            "return_loss_db": 20.0
+          },
+          {
+            "f_mhz": 3000.0,
+            "return_loss_db": 20.0
+          }
+        ]
       }
     },
     {

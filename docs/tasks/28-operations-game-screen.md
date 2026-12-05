@@ -232,6 +232,25 @@ Decisions made building it:
   - Where it's far ahead, the reactive world rolled 18 to 22 trucks and 17 to 19 of them found nothing.
   - The day it's behind, it rolled 9 trucks and 6 found nothing: house-power outages it read as breaks, as task 19 measured it would.
   - In this world and under these rates. Eight days aren't a distribution, and the demo shouldn't be presented as one.
+- **Read again 2026-11-21, after tasks 33-38** (the storm now brings lightning, task 38; tasks 33-37 change the physics). Customer-minutes
+  out, with rolls and rolls that found nothing:
+
+  | Day | From calls | With the twin | Twin ÷ calls |
+  |---|---|---|---|
+  | Seed 26 | 202,684 (17, 12) | 132,284 (7, 3) | 0.65 |
+  | Seed 1 | 50,950 (5, 3) | 56,924 (7, 3) | **1.12** |
+  | Seed 2 | 446,015 (27, 21) | 199,881 (13, 7) | 0.45 |
+  | Seed 3 | 420,045 (26, 22) | 263,973 (13, 8) | 0.63 |
+  | Seed 4 | 419,834 (24, 20) | 208,255 (9, 5) | 0.50 |
+  | Seed 5 | 611,948 (32, 26) | 345,332 (20, 11) | 0.56 |
+  | Seed 26, noon a minute early | 68,533 (11, 7) | 75,612 (11, 6) | **1.10** |
+  | Seed 26, noon a minute late | 106,265 (10, 7) | 109,354 (11, 6) | **1.03** |
+
+  - The twin was ahead on 5 of the 8 days and behind on 3, all three by 3 to 12 %.
+  - The days it's far ahead are still the ones where the reactive world rolls 24 to 32 trucks and most find nothing.
+  - Seed 26 is no longer fragile in the same direction: on time it's the twin's day, a minute either side it's a draw or slightly the
+    reactive world's.
+
 - **A generated suburban town is a strip.** `design::generate` lays one out as a chain of blocks: 9.3 km by 0.4 km at 1,600 homes,
   and a rural one 75 km long. An urban grid of 1,600 homes is 0.9 by 1.0 km.
   - The camera frames the homes and the nodes, and the hub only when it's near them. A generated map's hub can sit kilometres

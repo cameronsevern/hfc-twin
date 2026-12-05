@@ -280,6 +280,16 @@
           "type": "number",
           "format": "double"
         },
+        "structural_return_loss": {
+          "description": "Structural return loss: what a reel long enough that its far end doesn't matter reflects in total, from small variations in\nits impedance along it, `(f_mhz, return_loss_db)` ascending (§14.1). Absent, the cable reflects nothing along its length, as\nversion 4 did. Version 5.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/ReturnLossPoint"
+          }
+        },
         "v_f": {
           "description": "Velocity factor, dimensionless (§1.3).",
           "type": "number",
@@ -1922,6 +1932,14 @@
       "description": "A cable modem.",
       "type": "object",
       "properties": {
+        "agc_onset_dbmv": {
+          "description": "Mean input per 6 MHz above which its front end attenuates, dBmV, so its noise figure rises dB for dB (§4.5.2). Absent,\nthe noise figure is fixed. Version 4.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
         "capability": {
           "description": "What this modem can report.",
           "$ref": "#/$defs/CapabilitySet"

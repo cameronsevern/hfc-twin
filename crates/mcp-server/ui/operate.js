@@ -20,6 +20,8 @@ const ICON = {
   dig: svg('<path d="M3 27h26"/><path d="M6 22l6-12h7l3 7"/><path d="M19 10l6-5 3 4-5 4"/><path d="M8 27a3 3 0 0 1 6 0"/>'),
   car: svg('<path d="M4 21l3-8h14l4 8v5H4z"/><circle cx="10" cy="26" r="2.5"/><circle cx="20" cy="26" r="2.5"/><path d="M27 6l-2 5M30 10l-4 2"/>'),
   fiber: svg('<path d="M2 16h9"/><path d="M21 16h9"/><path d="M13 10l2 6-2 6"/><path d="M19 10l-2 6 2 6"/>'),
+  bolt: svg('<path d="M18 3L7 18h8l-2 11 12-16h-8z"/>'),
+  fire: svg('<path d="M16 29c-5.5 0-9-3.6-9-8.5 0-5 4-7.5 5-12.5 2.5 2 3.5 4.5 3.5 7 1.5-1 2.5-3 2.5-5 4 3 7 6.5 7 10.5 0 5-3.5 8.5-9 8.5z"/><path d="M16 29c-2.2 0-3.5-1.5-3.5-3.5 0-2.3 2-3.5 3.5-6 1.5 2.5 3.5 3.7 3.5 6 0 2-1.3 3.5-3.5 3.5z"/>'),
   truck: '<svg viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M1 3h13v10H1zM15 6h4.5L23 10v3h-8z"/><circle cx="6" cy="14.5" r="2.2" fill="currentColor" stroke="#0004"/><circle cx="18" cy="14.5" r="2.2" fill="currentColor" stroke="#0004"/></svg>',
   wrench: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 6.5a5.5 5.5 0 0 1-7.6 5.1L6 19a2.1 2.1 0 0 1-3-3l7.4-7.4A5.5 5.5 0 0 1 17.5 1l-3.3 3.3.9 3.6 3.6.9z"/></svg>',
   phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.6 3.6a1 1 0 0 1-.25 1z"/></svg>',
@@ -35,6 +37,8 @@ const TOOLS = [
   {id: 'dig', label: 'Dig-in', placed: true, hint: 'Click the map near a buried cable: an excavator digs through the nearest one.', act: at => ({DigIn: {near: at}}), what: 'An excavator digs there, through the nearest buried cable if there is one'},
   {id: 'car', label: 'Car crash', placed: true, hint: 'Click the map near a pole or pedestal: a car hits the nearest one.', act: at => ({CarHit: {near: at}}), what: 'A car leaves the road there, into the nearest pole or pedestal'},
   {id: 'fiber', label: 'Fiber cut', act: () => 'FiberCut', what: 'A fiber cable is cut somewhere in the region'},
+  {id: 'bolt', label: 'Lightning', placed: true, hint: 'Click the map where lightning strikes: amps, nodes and power supplies near it may fail.', act: at => ({Lightning: {at}}), what: 'Lightning strikes there, and the amps, nodes and power supplies near it may fail'},
+  {id: 'fire', label: 'Fire', placed: true, hint: 'Click the map where a fire burns: 400 ft around, its aerial plant burns and the power is cut.', act: at => ({Fire: {center: at, radius_ft: 400}}), what: 'A fire burns 400 ft around there: the aerial cable, amps and taps on poles burn, and the power company cuts the power'},
 ];
 
 const SCORE_ROWS = [
@@ -242,7 +246,8 @@ function addLayers(m, w) {
     if (hit) inspect({kind: 'home', w, id: hit.properties.home});
   });
   m.on('mousemove', e => {
-    if (G.armed && G.armed.id === 'power') for (const o of WORLDS) G.maps[o].getSource('gPreview').setData(fc([circle([e.lngLat.lng, e.lngLat.lat], 600)]));
+    const r = G.armed && {power: 600, fire: 400}[G.armed.id];
+    if (r) for (const o of WORLDS) G.maps[o].getSource('gPreview').setData(fc([circle([e.lngLat.lng, e.lngLat.lat], r)]));
   });
   m.on('mouseenter', 'gHomes', () => { if (!G.armed) m.getCanvas().style.cursor = 'pointer'; });
   m.on('mouseleave', 'gHomes', () => { if (!G.armed) m.getCanvas().style.cursor = ''; });

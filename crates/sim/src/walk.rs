@@ -9,21 +9,27 @@ use std::f64::consts::PI;
 
 use plant_graph::PlantGraph;
 use schema::common::{ComponentId, ElementId, PortId};
-use schema::component::{ActiveSpec, Component, ComponentSpec, GroupDelayPoint};
+use schema::component::{ActiveSpec, CableSpec, Component, ComponentSpec, GroupDelayPoint};
 use schema::environment::EnvironmentSample;
 use schema::plant::{Edge, EdgeKind, Element, ElementKind, Fitted, Port, PortRole};
 use schema::profile::{NodeKind, Profile};
 
-use crate::cable::{delay_us as cable_delay_us, exposure_temp_c, temp_factor};
+use crate::cable::{
+    atten_db_per_100ft, delay_us as cable_delay_us, exposure_temp_c, structure_step_rl_db,
+    structure_steps, temp_factor,
+};
 use crate::echo;
 use crate::error::PhysicsError;
-use crate::noise::{THERMAL_DBMV_PER_HZ, cin_db, composite_dbmv, mer_src_db, n_floor_6mhz_dbmv};
+use crate::noise::{
+    THERMAL_DBMV_PER_HZ, cin_db, composite_dbmv, mer_hum_db, mer_src_db, n_floor_6mhz_dbmv,
+};
 use crate::overlay::{AmpOverride, Ingress, Overlay, PointImpairment, ReturnLoss, table_at};
 use crate::passive::{
     active_gain_db, active_split, check_rated, coupler_through_db, filter_loss_db,
     filter_return_loss, filter_shape, interpolate, line_eq_loss_db, loss_points_to,
     part_return_loss, plugin_loss_db, plugin_value_shape,
 };
+use crate::rng::{Rng, hash_str};
 use crate::transfer::edge_cable;
 use crate::units::{C64, amp, db, lin};
 
@@ -36,6 +42,10 @@ const FAULT_ECHO_FLOOR_DB: f64 = -80.0;
 /// §8: how fast an amp's CIN worsens per dB of local resonant rise, dB per dB (approx, §4.4).
 const RESONANCE_CIN_DB_PER_DB: f64 = 2.0;
 const CAVITY_REF_MHZ: f64 = 100.0;
+/// §14.1: a cable's structure is tabulated from here, MHz.
+const STRUCTURE_LOW_MHZ: f64 = 5.0;
+/// §14.1: to here, the top of every profile's band, and held flat above, MHz.
+const STRUCTURE_TOP_MHZ: f64 = 1218.0;
 /// §14: an open port reflects totally, dB (approx).
 const OPEN_PORT_RL_DB: f64 = 0.0;
 const CAVITY_PASSIVE_REF_MHZ: f64 = 500.0;
@@ -261,6 +271,18 @@ struct Reflector {
     home: bool,
     /// §20.1: −1 where it reflects inverted, as a short; 1 otherwise.
     sign: f64,
+    /// §14.1: one of a run's `N` healthy reflectors along its cable, whose pairs are kept or dropped on the run's summed echo,
+    /// `10·log10(N)` over its own. 0 for any other reflector.
+    group_db: f64,
+    /// §14.1: a cable's structure, whose echoes are synthesized by chunks.
+    structure: bool,
+}
+
+/// §14.1: a run's cable structure: its steps as (place, sign), and the return loss and group every step shares.
+struct Structure {
+    steps: Vec<(f64, f64)>,
+    rl: ReturnLoss,
+    group_db: f64,
 }
 
 /// The state of the signal at one point, per grid frequency. Copied with `copy`, which reuses dropped frames' buffers.
@@ -1362,6 +1384,16 @@ impl<'a> Walker<'a> {
             }
         }
 
+        // §6.4: a humming supply leaves its AM on this active's output, a share of the signal there, as MER_src is.
+        if run.band == Band::Down
+            && let Some(hum_pct) = self.overlay.active_hum_pct.get(&element.id)
+        {
+            let inv = lin(-mer_hum_db(*hum_pct));
+            for v in frame.inv_plant.iter_mut() {
+                *v += inv;
+            }
+        }
+
         // §15: a fitted amp's return gain against the section above, before the port's combining loss. Unfitted, it's
         // aligned for its largest combining loss by assumption.
         let ret_gain_db: Vec<f64> = match aligned {
@@ -1725,7 +1757,14 @@ impl<'a> Walker<'a> {
             fault,
             home: frame.in_home,
             sign: if inverted { -1.0 } else { 1.0 },
+            group_db: 0.0,
+            structure: false,
         };
+        self.pair_reflector(grid, frame, new);
+    }
+
+    /// §5.1, §14.1: pairs a new reflector with every earlier one in the section, then keeps it.
+    fn pair_reflector(&self, grid: &Grid, frame: &mut Frame<'a>, new: Reflector) {
         for prev in &frame.reflectors {
             if new.facing == Facing::Up || prev.facing == Facing::Down {
                 continue;
@@ -1748,9 +1787,25 @@ impl<'a> Walker<'a> {
             if tau_us <= 0.0 {
                 continue;
             }
-            if e_best_db < floor_db {
+            // §14: what the floor drops is counted at the reference. A step's return loss falls with frequency, so its
+            // lowest overstates it there; read it at the reference instead (§14.1).
+            let dropped_db = if new.structure || prev.structure {
+                -(new.rl.at(CAVITY_REF_MHZ)
+                    + prev.rl.at(CAVITY_REF_MHZ)
+                    + 2.0 * (da * CAVITY_REF_MHZ.sqrt() + db_ * CAVITY_REF_MHZ + dg))
+            } else {
+                e_best_db
+            };
+            // §14.1: two steps of cable structure are counted as dropped, not computed: on the as-built fixture computing them
+            // would keep about 2.5 times the echoes and move each modem's kept sum by under 0.05 dB (approx).
+            if new.structure && prev.structure {
+                frame.discarded += lin(dropped_db);
+                continue;
+            }
+            // §14.1: a step's pair is judged on its run's summed echo, so splitting a run's reflection doesn't drop it.
+            if e_best_db + new.group_db + prev.group_db < floor_db {
                 // §14: what the floor drops, so a section can say how much.
-                frame.discarded += lin(e_best_db);
+                frame.discarded += lin(dropped_db);
                 continue;
             }
             let sign = new.sign * prev.sign;
@@ -1758,7 +1813,7 @@ impl<'a> Walker<'a> {
                 let f = grid.f_mhz[i];
                 -(new.rl.at(f) + prev.rl.at(f) + 2.0 * (da * grid.sqrt_f[i] + db_ * f + dg))
             };
-            if new.home || prev.home {
+            if new.home || prev.home || new.structure || prev.structure {
                 // A home's echoes: exact every `CHUNK` points of an evenly spaced stretch, amplitude linear and phase rotated
                 // between (approx, numerical: under 1e-6 of the echo; `walk::tests`). Version 1's echoes stay exact everywhere.
                 let mut done = vec![false; grid.len()];
@@ -1844,8 +1899,10 @@ impl<'a> Walker<'a> {
             .copied()
             .unwrap_or(1.0);
         let wet = self.overlay.wet.get(&edge.id);
+        let structure = self.structure(edge, spec, len_ft);
 
         let mut stops: Vec<f64> = vec![0.0, len_ft];
+        stops.extend(structure.steps.iter().map(|(pos, _)| *pos));
         let empty = Vec::new();
         let points = self.overlay.span_points.get(&edge.id).unwrap_or(&empty);
         stops.extend(points.iter().map(|(pos, _)| *pos));
@@ -1909,8 +1966,92 @@ impl<'a> Walker<'a> {
                     self.apply_point(run, point, frame);
                 }
             }
+            for (pos, sign) in &structure.steps {
+                if *pos > pair[0] && *pos <= pair[1] {
+                    let step = Reflector {
+                        facing: Facing::Both,
+                        rl: structure.rl.clone(),
+                        alpha: frame.alpha,
+                        beta: frame.beta,
+                        gamma_db: frame.gamma_db,
+                        delay_us: frame.delay_us,
+                        fault: false,
+                        home: frame.in_home,
+                        sign: *sign,
+                        group_db: structure.group_db,
+                        structure: true,
+                    };
+                    self.pair_reflector(run.grid, frame, step);
+                }
+            }
         }
         Ok(())
+    }
+
+    /// §14.1: a run's healthy reflectors along its cable, from its part's structural return loss: `N` of them, one at a seeded
+    /// place in each of `N` equal stretches, each with a seeded sign and the return loss of its stretch's share of the reel's
+    /// density. None where the part states no structural return loss.
+    fn structure(&self, edge: &Edge, spec: &CableSpec, len_ft: f64) -> Structure {
+        let none = Structure {
+            steps: Vec::new(),
+            rl: ReturnLoss::Flat {
+                rl_db: f64::INFINITY,
+            },
+            group_db: 0.0,
+        };
+        let Some(srl) = spec
+            .structural_return_loss
+            .as_ref()
+            .filter(|t| !t.is_empty())
+        else {
+            return none;
+        };
+        if len_ft <= 0.0 {
+            return none;
+        }
+        let n = structure_steps(len_ft);
+        let step_ft = len_ft / n as f64;
+        let srl_points: Vec<(f64, f64)> = srl.iter().map(|p| (p.f_mhz, p.return_loss_db)).collect();
+        // Tabulated at fixed frequencies, the SRL table's points and every 100 MHz to `STRUCTURE_TOP_MHZ`, and read in dB
+        // between (§14), so a walk's answer at a frequency doesn't depend on what else is on its grid.
+        let mut at: Vec<f64> = vec![STRUCTURE_LOW_MHZ];
+        at.extend(
+            srl_points
+                .iter()
+                .map(|p| p.0)
+                .filter(|f| *f > STRUCTURE_LOW_MHZ && *f < STRUCTURE_TOP_MHZ),
+        );
+        at.extend((1..=(STRUCTURE_TOP_MHZ / 100.0) as usize).map(|k| k as f64 * 100.0));
+        at.push(STRUCTURE_TOP_MHZ);
+        at.sort_by(f64::total_cmp);
+        at.dedup();
+        let points = at
+            .into_iter()
+            .map(|f| {
+                let rl_db = structure_step_rl_db(
+                    table_at(&srl_points, f),
+                    atten_db_per_100ft(spec, f),
+                    step_ft,
+                );
+                (f, rl_db)
+            })
+            .collect();
+        let mut rng = Rng::derive(
+            self.overlay.structure_seed,
+            &[hash_str(edge.id.as_str()), 7],
+        );
+        let steps = (0..n)
+            .map(|k| {
+                let pos_ft = (k as f64 + rng.uniform().max(1e-9)) * step_ft;
+                let sign = if rng.index(2) == 0 { 1.0 } else { -1.0 };
+                (pos_ft, sign)
+            })
+            .collect();
+        Structure {
+            steps,
+            rl: ReturnLoss::Table { points },
+            group_db: db(n as f64),
+        }
     }
 
     /// §5.1: for each fault mismatch, the taps above it in its section see an echo on their other

@@ -589,9 +589,14 @@ fn a_high_block_of_channels_hurts_its_ofdm_neighbour() {
     let curve = ds_curve(&world, vec![offset.clone()], FAR);
     let edge = |c: &Curve| c.band_mean(811.0, 811.3);
     eprintln!("edge {:.1} to {:.1}", edge(&base), edge(&curve));
-    assert!(edge(&base) - edge(&curve) > 3.0);
-    // Everywhere else in OFDM, and the block's own level, say what happened.
-    assert!((base.band_mean(830.0, 990.0) - curve.band_mean(830.0, 990.0)).abs() < 0.5);
+    // Everywhere else in OFDM the block raises the AGC's composite, so every subcarrier loses the same (§4.5.2, task 35): a flat
+    // shift, with the leakage at the edge on top of it. The block's own level says what happened.
+    let shift = base.band_mean(830.0, 990.0) - curve.band_mean(830.0, 990.0);
+    eprintln!("flat shift {shift:.2}");
+    assert!(shift.abs() < 2.0, "{shift}");
+    assert!((shift - (base.band_mean(830.0, 850.0) - curve.band_mean(830.0, 850.0))).abs() < 0.3);
+    assert!((shift - (base.band_mean(970.0, 990.0) - curve.band_mean(970.0, 990.0))).abs() < 0.3);
+    assert!(edge(&base) - edge(&curve) - shift > 3.0);
     let m = observe(&world, vec![offset], FAR);
     let b = observe(&world, vec![], FAR);
     let level = |o: &ModemObservation| match &o.ds_rx[0].ds_rx_dbmv {
@@ -693,13 +698,14 @@ fn tilt_only_matters_when_excessive() {
             },
         }]
     };
-    // Tilt pivots at the top of the band, so it shows at OFDM's low end, on a modem with no headroom to spare.
+    // Tilt pivots at the top of the band, so it shows at OFDM's low end, on a modem with no headroom to spare. 17 dB down, from
+    // 14 before task 35 lowered the modem's noise figure 3 dB, so it has the same headroom.
     let with_low = |tilt: f64| {
         let mut kinds = drift(tilt);
-        kinds.push(low_drop(14.0));
+        kinds.push(low_drop(17.0));
         kinds
     };
-    let base = ds_curve(&low(), vec![low_drop(14.0)], FAR);
+    let base = ds_curve(&low(), vec![low_drop(17.0)], FAR);
     let slope = |c: &Curve| c.band_mean(815.0, 835.0) - c.band_mean(980.0, 1000.0);
     let small = ds_curve(&low(), with_low(3.0), FAR);
     // SID's largest allowed tilt [PNM-HFC §5.2.6.13.1].
@@ -990,4 +996,40 @@ fn vhf_and_a_modulator_in_a_home_land_where_they_are() {
             assert!(*d < 0.5, "{f} {d}");
         }
     }
+}
+
+/// Task 34: a former customer's fiber ONT left on the coax puts its downstream into the return band from 54 MHz up, a
+/// step in RxMER rather than a notch [FERREIRA2023 §2.1.3, Figure 4]. Band only: the paper states no level. 20 dBmV in
+/// each 6 MHz channel over 54 to 204 MHz.
+#[test]
+fn a_foreign_downstream_in_a_home_steps_the_return_from_54_mhz() {
+    let world = high_full();
+    let (lo, hi) = (54.0, 204.0);
+    let fault = FaultKind::UpstreamIngress {
+        entry_location: Location::Port {
+            element_id: ElementId::new(FAR),
+            port: schema::common::PortId::new("rf"),
+        },
+        f_mhz: (lo + hi) / 2.0,
+        bw_mhz: hi - lo,
+        power_dbmv: 20.0 + 10.0 * ((hi - lo) / 6.0_f64).log10(),
+        schedule: always(),
+        burst: None,
+    };
+    let base = us_curve(&world, vec![], FAR);
+    let hit = us_curve(&world, vec![fault], FAR);
+    let mut above = Vec::new();
+    for (f, (c, b)) in hit.f_mhz.iter().zip(hit.db.iter().zip(&base.db)) {
+        let drop = b - c;
+        if *f < lo - 1.0 {
+            assert!(drop < 0.5, "{f} {drop}");
+        } else if *f > lo + 1.0 {
+            above.push(drop);
+        }
+    }
+    // Every subcarrier above the edge falls, by 27.9 to 31.0 dB measured (2026-11-21): a floor, with the slope the path
+    // from the home to the node puts on it over 150 MHz, not a notch.
+    let min = above.iter().copied().fold(f64::INFINITY, f64::min);
+    let max = above.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    assert!(min > 3.0 && max - min < 4.0, "{min} {max}");
 }

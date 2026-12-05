@@ -256,6 +256,7 @@ pub fn component_library() -> ComponentLibrary {
         family: None,
         ampacity_a: None,
         r_loop_k_temp: None,
+        structural_return_loss: None,
     };
     let mut power_supply = component(
         "power-supply",
@@ -366,6 +367,7 @@ pub fn component_library() -> ComponentLibrary {
                     capability: capability(),
                     return_loss_table: Vec::new(),
                     us_tx_mer_db: None,
+                    agc_onset_dbmv: None,
                 }),
             ),
         ],
@@ -659,6 +661,7 @@ pub fn fault_set() -> FaultSet {
                 psu_id: element_id("power-supply"),
                 v_delta: 12.0,
                 schedule: hourly(),
+                hum_pct_pp: None,
             }),
             instant(FaultKind::BadDrop {
                 modem_id: element_id("modem"),
@@ -997,6 +1000,25 @@ pub fn fault_set_v4() -> FaultSet {
     }
 }
 
+/// Task 36's supply hum (§6.4).
+pub fn fault_set_v6() -> FaultSet {
+    FaultSet {
+        schema_version: fault::SCHEMA_VERSION.into(),
+        seed: 13,
+        faults: vec![Fault {
+            onset: Onset::Instant,
+            kind: FaultKind::PowerSupplySag {
+                psu_id: ElementId::new("power-supply"),
+                v_delta: -5.0,
+                schedule: Schedule {
+                    hourly_multipliers: [1.0; 24],
+                },
+                hum_pct_pp: Some(6.0),
+            },
+        }],
+    }
+}
+
 /// Task 19's damage events, one of each (§20).
 pub fn fault_set_v5() -> FaultSet {
     let instant = |kind| Fault {
@@ -1332,6 +1354,16 @@ pub fn component_library_as_built() -> ComponentLibrary {
         family: Some("500".into()),
         ampacity_a: Some(43.0),
         r_loop_k_temp: Some(0.004),
+        structural_return_loss: Some(vec![
+            ReturnLossPoint {
+                f_mhz: 5.0,
+                return_loss_db: 30.0,
+            },
+            ReturnLossPoint {
+                f_mhz: 1002.0,
+                return_loss_db: 30.0,
+            },
+        ]),
     };
     ComponentLibrary {
         schema_version: schema::component::SCHEMA_VERSION.into(),
@@ -1412,6 +1444,7 @@ pub fn component_library_as_built() -> ComponentLibrary {
                     capability: capability(),
                     return_loss_table: vec![rl(1218.0, 12.0)],
                     us_tx_mer_db: Some(44.0),
+                    agc_onset_dbmv: Some(0.0),
                 }),
             ),
             component("cable-500", ComponentSpec::Cable(cable)),

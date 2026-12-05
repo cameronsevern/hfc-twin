@@ -488,6 +488,7 @@ pub fn propose_also(
                     psu_id: power.supply.clone(),
                     v_delta: v_drift,
                     schedule: features::sampler::flat_schedule(),
+                    hum_pct_pp: None,
                 }),
                 log_prior: 3.0,
             });
@@ -500,6 +501,7 @@ pub fn propose_also(
                     psu_id: supply.id.clone(),
                     v_delta: -10.0,
                     schedule: features::sampler::flat_schedule(),
+                    hum_pct_pp: None,
                 }),
                 log_prior: 0.0,
             });
@@ -517,6 +519,7 @@ pub fn propose_also(
                     psu_id: supply.id.clone(),
                     v_delta: -30.0,
                     schedule: features::sampler::flat_schedule(),
+                    hum_pct_pp: None,
                 }),
                 log_prior: 0.0,
             });

@@ -19,11 +19,15 @@ fn read<T: serde::de::DeserializeOwned>(path: &str) -> T {
 }
 
 fn inputs(intensity: f64) -> WorldInputs {
+    inputs_on(LayoutFamily::Suburban, intensity)
+}
+
+fn inputs_on(family: LayoutFamily, intensity: f64) -> WorldInputs {
     let library: ComponentLibrary = read("library/generic.json");
     let rules: DesignRules = read("design_rules/generic.json");
     let profile: Profile =
         schema::profile::migrate(read("profiles/d31_lowsplit_1002_iccap.json")).unwrap();
-    let map = design::generate(LayoutFamily::Suburban, 3, 300);
+    let map = design::generate(family, 3, 300);
     let controls = DesignControls {
         rules_id: Some(rules.id.clone()),
         build_over_ceiling: true,
@@ -641,4 +645,240 @@ fn splicers_who_found_a_fiber_clean_arent_sent_back_to_it() {
             );
         }
     }
+}
+
+// Task 38: lightning and fire, made of faults the sim already has.
+
+fn with_rate(mut i: WorldInputs, key: &str, value: f64) -> WorldInputs {
+    i.rates.rates.get_mut(key).expect(key).value = value;
+    i
+}
+
+fn struck(w: &World) -> Vec<ops::TruthItem> {
+    w.truth()
+        .into_iter()
+        .filter(|t| t.label == "a lightning strike")
+        .collect()
+}
+
+#[test]
+fn a_strike_at_an_amp_fails_it_and_a_strike_a_mile_off_fails_nothing() {
+    let i = with_rate(inputs(0.0), "lightning_damage_chance", 1.0);
+    let amp = i
+        .nodes
+        .iter()
+        .flat_map(|n| n.plant.elements.iter())
+        .find(|e| matches!(e.kind, schema::plant::ElementKind::Amp { .. }) && e.geo.is_some())
+        .expect("the region has an amp with a place");
+    let (amp_id, at) = (amp.id.clone(), amp.geo.unwrap());
+    let i = std::sync::Arc::new(i);
+    let mut w = World::new(i.clone(), Policy::Reactive).unwrap();
+    w.act(Action::Lightning { at });
+    w.advance(60).unwrap();
+    let hit = struck(&w);
+    assert!(
+        hit.iter()
+            .any(|t| t.kind == "AmpDrift" && t.geo.is_some_and(|g| near(g, at) < 1.0)),
+        "{amp_id}: {hit:#?}"
+    );
+    let far = LonLat {
+        lon_deg: at.lon_deg + 0.5,
+        lat_deg: at.lat_deg,
+    };
+    let mut w = World::new(i, Policy::Reactive).unwrap();
+    w.act(Action::Lightning { at: far });
+    w.advance(60).unwrap();
+    assert!(struck(&w).is_empty());
+    assert!(
+        w.feed_since(0)
+            .iter()
+            .any(|f| f.text.contains("nothing in the plant fails"))
+    );
+}
+
+#[test]
+fn lightning_comes_only_in_a_storm_with_rain_and_the_seed_fixes_it() {
+    // A storm's strike that fails nothing isn't told, so every strike here reaches the whole plant.
+    let i = std::sync::Arc::new(with_rate(
+        with_rate(
+            inputs(0.0),
+            "lightning_strikes_per_sq_mile_storm_hour",
+            40.0,
+        ),
+        "lightning_damage_ft",
+        1e6,
+    ));
+    let strikes = |rain: f64| {
+        let mut w = World::new(i.clone(), Policy::Reactive).unwrap();
+        w.act(Action::Storm {
+            hours: 2.0,
+            wind_m_per_s: 5.0,
+            rain_mm_per_hr: rain,
+        });
+        w.advance(2 * 3600).unwrap();
+        w.feed_since(0)
+            .into_iter()
+            .filter(|f| f.text.starts_with("Lightning strikes"))
+            .map(|f| (f.t_s, f.text))
+            .collect::<Vec<_>>()
+    };
+    assert!(strikes(0.0).is_empty());
+    let wet = strikes(20.0);
+    assert!(wet.len() > 3, "{wet:?}");
+    assert_eq!(wet, strikes(20.0));
+    // None without a storm.
+    let mut w = World::new(i.clone(), Policy::Reactive).unwrap();
+    w.advance(2 * 3600).unwrap();
+    assert!(
+        !w.feed_since(0)
+            .iter()
+            .any(|f| f.text.starts_with("Lightning"))
+    );
+}
+
+#[test]
+fn a_fire_burns_aerial_plant_and_cuts_power() {
+    let i = inputs_on(LayoutFamily::UrbanGrid, 0.0);
+    let aerial: std::collections::BTreeSet<EdgeId> = i
+        .nodes
+        .iter()
+        .flat_map(|n| n.plant.edges.iter())
+        .filter(|e| {
+            matches!(
+                e.kind,
+                schema::plant::EdgeKind::Span {
+                    installation: schema::plant::Installation::Aerial,
+                    ..
+                }
+            )
+        })
+        .map(|e| e.id.clone())
+        .collect();
+    assert!(!aerial.is_empty(), "the region has aerial plant");
+    // The middle of an aerial span.
+    let (plant, span) = i
+        .nodes
+        .iter()
+        .find_map(|n| {
+            n.plant
+                .edges
+                .iter()
+                .find(|e| aerial.contains(&e.id))
+                .map(|e| (&n.plant, e))
+        })
+        .unwrap();
+    let geo = |id: &schema::common::ElementId| {
+        plant
+            .elements
+            .iter()
+            .find(|e| &e.id == id)
+            .and_then(|e| e.geo)
+            .unwrap()
+    };
+    let (a, b) = (geo(&span.from.element_id), geo(&span.to.element_id));
+    let center = LonLat {
+        lon_deg: (a.lon_deg + b.lon_deg) / 2.0,
+        lat_deg: (a.lat_deg + b.lat_deg) / 2.0,
+    };
+    let mut w = World::new(std::sync::Arc::new(i), Policy::Reactive).unwrap();
+    w.act(Action::Fire {
+        center,
+        radius_ft: 400.0,
+    });
+    w.advance(60).unwrap();
+    let truth = w.truth();
+    let burned: Vec<_> = truth.iter().filter(|t| t.label == "a fire").collect();
+    assert!(burned.iter().any(|t| t.kind == "SpanCut"), "{burned:#?}");
+    assert!(
+        truth
+            .iter()
+            .any(|t| t.kind == "UtilityOutage" && t.radius_ft == Some(400.0))
+    );
+    // What burned is near the fire.
+    for t in &burned {
+        if let Some(g) = t.geo {
+            assert!(near(g, center) < 1500.0, "{t:#?}");
+        }
+    }
+}
+
+#[test]
+fn a_fire_over_buried_plant_cuts_only_power() {
+    let i = inputs(0.0);
+    let home = i.homes[i.homes.len() / 2].geo;
+    let mut w = World::new(std::sync::Arc::new(i), Policy::Reactive).unwrap();
+    w.act(Action::Fire {
+        center: home,
+        radius_ft: 400.0,
+    });
+    w.advance(60).unwrap();
+    let truth = w.truth();
+    assert!(truth.iter().all(|t| t.label != "a fire"), "{truth:#?}");
+    assert!(truth.iter().any(|t| t.kind == "UtilityOutage"));
+}
+
+#[test]
+fn a_fire_over_an_aerial_fiber_cable_cuts_it() {
+    let i = inputs_on(LayoutFamily::UrbanGrid, 0.0);
+    let fiber = i.fiber.clone().unwrap();
+    let cable = fiber
+        .cables
+        .iter()
+        .find(|c| c.installation == schema::plant::Installation::Aerial && c.path.len() > 1)
+        .expect("the region has aerial fiber with a route");
+    let center = cable.path[cable.path.len() / 2].geo;
+    let mut w = World::new(std::sync::Arc::new(i), Policy::Reactive).unwrap();
+    w.act(Action::Fire {
+        center,
+        radius_ft: 200.0,
+    });
+    w.advance(60).unwrap();
+    assert!(
+        w.truth()
+            .iter()
+            .any(|t| t.label == "a fire" && t.kind == "FiberCut"),
+        "{:#?}",
+        w.truth()
+    );
+}
+
+#[test]
+fn a_supply_lightning_kills_takes_its_homes_out_until_a_truck_reaches_it() {
+    let i = inputs(0.0);
+    // Supplies sit with the actives they feed, so the strike may take one of those too.
+    let (supply, at) = i
+        .nodes
+        .iter()
+        .flat_map(|n| n.plant.power_supplies.iter())
+        .find_map(|s| s.geo.map(|g| (s.id.clone(), g)))
+        .expect("a supply with a place");
+    let i = with_rate(i, "lightning_damage_chance", 1.0);
+    let i = with_rate(i, "lightning_damage_ft", 0.5);
+    let mut pair = Pair::new(i).unwrap();
+    pair.act(Action::Lightning { at });
+    pair.advance(30 * 60).unwrap();
+    let dead = |w: &World| {
+        w.truth()
+            .iter()
+            .filter(|t| t.label == "a lightning strike")
+            .map(|t| t.kind.clone())
+            .collect::<Vec<_>>()
+    };
+    assert!(
+        dead(&pair.twin).iter().any(|k| k == "PowerSupplySag"),
+        "{supply}: {:?}",
+        dead(&pair.twin)
+    );
+    assert!(
+        pair.twin
+            .homes_not_up()
+            .iter()
+            .any(|h| h.2 == Standing::Out),
+        "a dead supply drops what it feeds"
+    );
+    pair.advance(36 * 3600).unwrap();
+    assert!(
+        dead(&pair.twin).is_empty(),
+        "the twin's crews find and fix it"
+    );
 }

@@ -78,6 +78,28 @@ Seven `Generic` entries, in both libraries, each inserted after the part it vari
 | `rrx-generic-hfc` | A hub return receiver for an HFC node's laser | `rrx-generic` is SCTE 174's RFoG receiver, rated −21 to −12 dBm, which a node's 3 dBm laser overloads on any short link. This one takes −15 to +3 dBm, from memory; responsivity and noise are `rrx-generic`'s. Its RF output isn't read by the sim (§16) |
 | `modem-generic-d30-clean`, `-d30-noisy`, `-d31-clean`, `-d31-noisy` | Two more modems per generation, spread around `modem-generic-d30` and `-d31` | Ceilings 41.5 and 38 dB (D3.0), 46.5 and 42 dB (D3.1, the clean one near the lab modem `docs/physics.md` §4.5 fits at 46.79), noise figures 8 and 12 dB, return loss 22 and 12 dB, each stating ±1 dB on its ceiling and noise figure, which §8's randomization draws within. From memory, around the existing generics' 40/44 dB, 10 dB and 18 dB |
 
+## Changed in task 37
+
+Library schema version 5. Every cable and drop part, generic and sourced, states `structural_return_loss` at its standard's minimum:
+hardline 30 dB to 1002 MHz, 24 dB to 1218 and 20 dB to 3000 [SCTE 15 §15.5 Table 8]; drop 20 dB to 1218 MHz and 15 dB to 3000 [SCTE 74
+§11] (physics §14.1). That is the worst a compliant reel may be, not what a healthy one measures, which no source gives; it's the
+standard's figure on every part, a `Datasheet` part's included, not that part's sheet. (The P3 sheet states 24 dB to 1794 MHz where SCTE 15 allows 20 above 1218;
+the sim reads structure only to 1218, so it makes no difference.)
+
+## Changed in task 35
+
+Library schema version 4. Every generic modem states `agc_onset_dbmv` 0, from one single-channel tuner brief's "0 dBmV AGC attack
+point" [MC44S803, 2006, preliminary], not a DOCSIS 3.1 part, and bounded from above by HRANAC2019's lab (physics §4.5.2). Their
+`nf_db`, now the noise figure at full gain, moved 3 dB down, to 5, 7 and 9 dB for the clean, standard and noisy parts, from the two
+tuner briefs' 7 dB [MT2050; MC44S803] (task 35's decisions say why). Still `Generic`.
+
+## Changed in task 33
+
+Every generic tap with a faceplate family (the version 2 taps, terminating and legacy `-1g` ones included) states
+`return_loss_by_port` from CS-FFTQ's return loss by band, for tap ports and for input and through
+(`docs/tasks/33-tap-return-loss.md`, `docs/reference/design-practice.md` §2). Still `Generic`: one vendor's specification on a
+generic part. The version 1 taps keep their flat 18 dB.
+
 ## Parts added in task 23
 
 All `Generic`, appended to both libraries after the entries before them, none of which changed. The designer's rules files name

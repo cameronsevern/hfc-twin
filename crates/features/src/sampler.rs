@@ -248,10 +248,19 @@ pub fn sample_fault(graph: &PlantGraph<'_>, class: CauseClass, rng: &mut Rng) ->
             if supplies.is_empty() {
                 return None;
             }
+            let psu_id = supplies[rng.index(supplies.len())].id.clone();
+            let v_delta = rng.range(-35.0, -10.0);
+            // §6.4: half of them hum too, from 1 to 10 % p-p, past the 7 % one vendor puts at MER under 32 dB (approx).
+            let hum_pct_pp = if rng.index(2) == 0 {
+                Some(rng.range(1.0, 10.0))
+            } else {
+                None
+            };
             FaultKind::PowerSupplySag {
-                psu_id: supplies[rng.index(supplies.len())].id.clone(),
-                v_delta: rng.range(-35.0, -10.0),
+                psu_id,
+                v_delta,
                 schedule: flat_schedule(),
+                hum_pct_pp,
             }
         }
         CauseClass::RpdFailure
@@ -340,6 +349,15 @@ pub const ANALOG_MODULATOR_MHZ: [f64; 2] = [61.1, 66.1];
 /// A modulator's carrier is narrow; no source gives its width, MHz (approx).
 const ANALOG_MODULATOR_BW_MHZ: f64 = 1.0;
 
+/// Where a former customer's fiber ONT, still on the coax, starts putting its own downstream channels into the return
+/// band, MHz: the step in [FERREIRA2023 §2.1.3, Figure 4], read off the plot (task 34). Its channels run on above the
+/// return band, so its top is the band's own [inferred].
+pub const FOREIGN_DOWNSTREAM_LO_MHZ: f64 = 54.0;
+
+/// The width a foreign downstream's level is drawn per, MHz: one downstream channel, so each of its channels is drawn
+/// on the same 0 to 30 dBmV as the other in-home families' whole band [inferred].
+const FOREIGN_DOWNSTREAM_CHANNEL_MHZ: f64 = 6.0;
+
 /// The upstream spectrum the profile occupies, MHz: each SC-QAM channel's width and each OFDMA channel's active span, low to
 /// high. Ingress outside these is in vacant spectrum, which no channel's telemetry reads.
 fn occupied_us(profile: &Profile) -> Vec<(f64, f64)> {
@@ -390,8 +408,18 @@ fn upstream_ingress(
             port: port.id.clone(),
         })
     };
-    let family = rng.index(4);
+    let family = rng.index(5);
+    let mut foreign = false;
     let (entry_location, f_mhz, bw_mhz) = match family {
+        4 => {
+            let (lo, hi) = (FOREIGN_DOWNSTREAM_LO_MHZ, us_hi);
+            if covered(lo, hi) {
+                foreign = true;
+                (home(rng)?, (lo + hi) / 2.0, hi - lo)
+            } else {
+                anywhere(graph, &occupied, rng)?
+            }
+        }
         2 => {
             let (lo, hi) = VHF_LOW_CHANNELS_MHZ[rng.index(VHF_LOW_CHANNELS_MHZ.len())];
             if covered(lo, hi) {
@@ -420,13 +448,24 @@ fn upstream_ingress(
         entry_location,
         f_mhz,
         bw_mhz,
-        power_dbmv: rng.range(0.0, 30.0),
+        power_dbmv: power_dbmv(foreign, bw_mhz, rng),
         schedule: flat_schedule(),
         burst: (rng.uniform() < 0.3).then(|| Burst {
             duration_ms: rng.range(1.0, 10.0),
             rate_per_s: rng.range(1.0, 30.0),
         }),
     })
+}
+
+/// Total power in the band, dBmV: 0 to 30 for every family, and for a foreign downstream that much in each of its
+/// channels, summed over its width (task 34).
+fn power_dbmv(foreign: bool, bw_mhz: f64, rng: &mut Rng) -> f64 {
+    let drawn = rng.range(0.0, 30.0);
+    if foreign {
+        drawn + 10.0 * (bw_mhz / FOREIGN_DOWNSTREAM_CHANNEL_MHZ).log10()
+    } else {
+        drawn
+    }
 }
 
 /// A band centred anywhere under an occupied upstream channel, each channel weighted by its width, entering at a random

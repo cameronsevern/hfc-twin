@@ -211,20 +211,21 @@ Decisions made building it:
 - **A job is called off** when its node has no home out for 10 minutes before a truck reaches it.
 
 The demo day (`cargo test --release -p ops -- --ignored a_demo_day`, a 1,600-home generated region, intensity 50, a storm at dawn,
-then a dig-in, a car and a fiber cut at noon), in this world and under these rates:
+then a dig-in, a car and a fiber cut at noon), in this world and under these rates. Read again 2026-11-21, after tasks 33-38: the
+storm now brings lightning (task 38), and the physics of tasks 33-37 moves every reading.
 
 | | From calls | With the twin |
 |---|---|---|
-| Customer-minutes out | 149,121 | 127,781 |
-| Truck rolls | 6 | 4 |
-| No trouble found | 3 | 2 |
-| Calls abandoned | 11 | 0 |
-| The fiber cut fixed, world minute | 976 | 807 |
+| Customer-minutes out | 202,684 | 132,284 |
+| Truck rolls | 17 | 7 |
+| No trouble found | 12 | 3 |
+| Calls abandoned | 10 | 0 |
 
-The twin's two that found nothing were house-power outages it read as breaks, as it must from modems alone.
+When first recorded, before tasks 33-38: 149,121 and 127,781 customer-minutes, 6 and 4 rolls, 3 and 2 found nothing, 11 and 0
+calls abandoned. Lightning failed four actives during the storm, in both worlds; from calls, most of the rolls found nothing.
 
-The dig-in sat under the fiber cut's outage and was fixed later with the twin than from calls, which found it by luck at a caller's
-tap. A world hour takes about 4.3 s of wall time for both worlds, so 5 world minutes a second keeps up and 60 doesn't.
+A world hour took about 4.3 s of wall time for both worlds when first recorded, and 6.9 s after task 37's structural return loss, so
+5 world minutes a second keeps up and 60 doesn't.
 
 Tests (`crates/ops/tests/world.rs`): one advance is many, for both worlds of a pair; a dig-in is called in and fixed from calls
 alone, and its ticket closes only on telemetry; the twin dispatches before calls do; placed events land where placed; a wrong reading

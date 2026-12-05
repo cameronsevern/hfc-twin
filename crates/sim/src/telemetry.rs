@@ -18,7 +18,10 @@ use serde::{Deserialize, Serialize};
 use crate::ac::solve_ac_at;
 use crate::error::PhysicsError;
 use crate::fec;
-use crate::noise::{cnr_cm_db, inv_mer_isi_ofdm, inv_mer_isi_sc, n_floor_dbmv, sc_mmse_le_mer_db};
+use crate::noise::{
+    cnr_cm_db, front_end_nf_db, inv_mer_isi_ofdm, inv_mer_isi_sc, mean_level_dbmv, n_floor_dbmv,
+    sc_mmse_le_mer_db,
+};
 use crate::overlay::Overlay;
 use crate::preeq;
 use crate::rng::{Rng, hash_str};
@@ -451,6 +454,22 @@ fn down_modem(ctx: &DownContext<'_, '_>, view: &ModemView<'_>) -> Result<DownRes
         }
         None => stated,
     };
+    // §4.5.2: the AGC reads the whole composite, so one attenuation holds across the band.
+    let front_end;
+    let modem = match modem.agc_onset_dbmv {
+        Some(_) => {
+            front_end = ModemSpec {
+                nf_db: front_end_nf_db(
+                    modem.nf_db,
+                    modem.agc_onset_dbmv,
+                    mean_loaded_dbmv(ctx, view),
+                ),
+                ..modem.clone()
+            };
+            &front_end
+        }
+        None => modem,
+    };
     let capability = effective(ctx.plant_capability, &modem.capability);
     let id_hash = hash_str(view.modem.id.as_str());
     let mut rng = Rng::derive(ctx.seed, &[ctx.t.0 as u64, id_hash, 10]);
@@ -565,6 +584,38 @@ fn down_modem(ctx: &DownContext<'_, '_>, view: &ModemView<'_>) -> Result<DownRes
         });
     }
     Ok(out)
+}
+
+/// §4.5.2: the mean level per 6 MHz across every loaded channel at the modem's input, each channel weighted by its width. A
+/// channel with no signal adds no power but keeps its width, since the AGC still sees the band it would fill.
+fn mean_loaded_dbmv(ctx: &DownContext<'_, '_>, view: &ModemView<'_>) -> f64 {
+    let at = |i: usize| {
+        if no_signal(view.level_dbmv[i]) {
+            f64::NEG_INFINITY
+        } else {
+            view.level_dbmv[i] + db(view.h[i].norm_sqr())
+        }
+    };
+    let mean_db = |range: std::ops::Range<usize>| {
+        let n = range.len().max(1) as f64;
+        db(range.map(|i| lin(at(i))).sum::<f64>() / n)
+    };
+    let mut channels = Vec::new();
+    for stretch in &ctx.layout.sc {
+        channels.push((
+            mean_db(stretch.start..stretch.start + SC_POINTS),
+            stretch.channel.width_mhz,
+        ));
+    }
+    for stretch in &ctx.layout.ofdm {
+        if stretch.len > 0 {
+            channels.push((
+                mean_db(stretch.start..stretch.start + stretch.len),
+                stretch.channel.last_active_mhz - stretch.channel.first_active_mhz,
+            ));
+        }
+    }
+    mean_level_dbmv(&channels)
 }
 
 /// Whether the channel plan puts a signal on `f_mhz`.

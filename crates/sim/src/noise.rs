@@ -103,6 +103,39 @@ pub fn mer_from_terms_db(terms_db: impl IntoIterator<Item = f64>) -> f64 {
     -db(terms_db.into_iter().map(|t| lin(-t)).sum())
 }
 
+/// §4.5.2: `L̄`, the mean level per 6 MHz across channels given as (level per 6 MHz, dBmV; width, MHz), each weighted by its
+/// width. A channel with no signal keeps its width. −∞ with no power.
+pub fn mean_level_dbmv(channels: &[(f64, f64)]) -> f64 {
+    let slots: f64 = channels.iter().map(|(_, w)| w / 6.0).sum();
+    let power: f64 = channels.iter().map(|(l, w)| lin(*l) * w / 6.0).sum();
+    if slots > 0.0 && power > 0.0 {
+        db(power / slots)
+    } else {
+        f64::NEG_INFINITY
+    }
+}
+
+/// §4.5.2: a modem's noise figure with its front end's attenuation. Above the onset the AGC cuts the input dB for dB, and a
+/// loss ahead of a stage adds to its noise figure (Friis), so the noise referred to the input rises with the input (approx).
+/// `mean_level_dbmv` is the mean per 6 MHz across every loaded channel.
+pub fn front_end_nf_db(nf_cm_db: f64, onset_dbmv: Option<f64>, mean_level_dbmv: f64) -> f64 {
+    match onset_dbmv {
+        Some(onset) if mean_level_dbmv.is_finite() => nf_cm_db + (mean_level_dbmv - onset).max(0.0),
+        _ => nf_cm_db,
+    }
+}
+
+/// §6.4: what hum of `hum_pct_pp` peak-to-peak leaves of MER, with no AGC tracking: a sine moves the amplitude ±m/2, so its
+/// RMS error is m/(2√2) of the signal (approx).
+pub fn mer_hum_db(hum_pct_pp: f64) -> f64 {
+    let m = hum_pct_pp / 100.0;
+    if m > 0.0 {
+        -20.0 * (m / (2.0 * std::f64::consts::SQRT_2)).log10()
+    } else {
+        f64::INFINITY
+    }
+}
+
 /// §4.5: `CNR_cm`, the modem's own noise at its input.
 pub fn cnr_cm_db(l_dbmv: f64, nf_cm_db: f64) -> f64 {
     l_dbmv - nf_cm_db - n_floor_6mhz_dbmv()

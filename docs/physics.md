@@ -270,8 +270,10 @@ echoes included. Then ripple appears on its own, without a scripted penalty.
   Use those floors on both node types (approx; real devices may do better).
 - `CNR_i`: each active in the cascade (§4.2, §4.3).
 - `CNR_cm(f) = L(f) − NF_cm − N_floor(6 MHz)`: the modem's own noise, after every plant
-  echo, which is what makes low level and tilt lower and shape RxMER. `NF_cm` is about
-  10 dB (approx): PHY Table 46 requires 41 dB at −6 dBmV.
+  echo, which is what makes low level and tilt lower and shape RxMER. `NF_cm` is the noise
+  figure at full gain, 7 dB on a generic modem (approx): two tuner briefs give about 7 dB
+  [MT2050; MC44S803], and PHY Table 46's 41 dB at −6 dBmV bounds it at 10.4. It was 10 dB,
+  the bound, until task 35. Above its AGC onset it rises with the input (§4.5.2).
 - `MER_impl`: the modem's implementation ceiling (approx 43–45 dB for D3.1 modems; one lab
   modem reads about 47 dB). It enters after the plant's echoes, so part of it ripples.
   `1/lin(MER_impl)` becomes `(s/|H(f)|² + (1 − s))/lin(MER_impl)`, with `s` the share made
@@ -281,8 +283,10 @@ echoes included. Then ripple appears on its own, without a scripted penalty.
   With `s = 0.65` and `MER_impl` = 46.79 dB and no other noise: mean **46.65 dB**, standard
   deviation **1.60 dB**, ripple **4.72 dB** p-p. The lab read 46.65 and 46.66 dB, 1.57 and
   1.62 dB, at 0 and +10 dBmV. It didn't change with level, which a fixed `NF_cm` can't do: at
-  high input a modem's front end attenuates and its noise figure rises [HRANAC2019 §3.1]. We
-  don't model that, so the sim's ripple grows slightly with level.
+  high input a modem's front end attenuates and its noise figure rises [HRANAC2019 §3.1]. §4.5.2
+  models that (task 35). This oracle is the ceiling's arithmetic alone: with §4.5.2's `CNR_cm` of
+  50.42 dB added, a modem with this ceiling would read 45.23 dB, so the lab modem's own split
+  between noise figure and ceiling isn't the generic part's.
 - `CNR_opt`: the forward analog optical link. Analog nodes only; an RPD has digital
   optics and omits the term. Use 48 dB (approx, our estimate: no source gives a
   figure), so any RxMER gain from migrating is a what-if until real data calibrates it.
@@ -329,7 +333,8 @@ cascade has 46.10 − 23.79 = 22.31 dBmV at its input, so with NF = 7, CNR = 22.
 far echo: lin sum = 2.00e−5 + 5.4e−8 + 1.585e−6 + 3.44e−6 + 3.98e−5 = 6.48e−5 →
 MER = **41.88 dB**. (Source and modem ceilings dominate on clean plant, and the guide's
 healthy example averages 41.2 dB [PNM-HFC §5.3.4.3].) Adding CNR_opt = 48 dB, as a
-what-if on an analog node, gives **40.93 dB**, a gain of **0.95 dB**.
+what-if on an analog node, gives **40.93 dB**, a gain of **0.95 dB**. This oracle holds `NF_cm` at 10 dB with no front end, as
+the sim did before task 35. With §4.5.2's, the same modem reads **41.52 dB**, and the what-if **40.64 dB**, a gain of **0.88 dB**.
 
 **Oracle (downstream ingress):** the same modem, with −30 dBmV of ingress in 10 MHz
 entering at the modem (no path loss). Per 6 MHz: −30 + 10·log10(6/10) = −32.22 dBmV,
@@ -357,6 +362,34 @@ on the same signal don't [HRANAC2019 §3.2]; we don't model that spread.
 k_c = 32. An SC-QAM edge 1 MHz off, x = 20, equal levels: I = (0.05 − 0.03125)/19.739 + 1/(197.39·32) = 9.499e−4 +
 1.583e−4 = 1.108e−3, **29.55 dB**. At 2 MHz, x = 40: 32⁴/(197.39·40⁵) = 5.19e−5, **42.85 dB**. With Ncp 1024 and Nrp
 256 (5 and 1.25 µs), k_c = 2.667, at x = 20: 50.57/(197.39·20⁵) = 8.0e−8, **71.0 dB**, gone.
+
+### 4.5.2 The front end above its AGC onset
+
+A modem's AGC cuts its gain as the input rises [HRANAC2019 §3.1], and a loss ahead of a stage adds to its noise figure (Friis). A
+full-band capture front end sees the whole composite, so it sets one attenuation for the band from `L̄`, the mean level per 6 MHz
+across every loaded channel at its input, each channel weighted by its width, a channel with no signal keeping its width
+[inferred]:
+
+    A = max(0, L̄ − L_onset)
+    NF_eff = NF_cm + A
+
+`NF_eff` takes `NF_cm`'s place in `CNR_cm` and in the full-band capture's floor. Above the onset `CNR_cm(f) = L(f) − L̄ + L_onset −
+NF_cm − N_floor(6 MHz)`, which doesn't move with level, as the lab modem's RxMER didn't from 0 to +10 dBmV [HRANAC2019 §3]. Tilt and
+ripple still shape it, since `A` is one number. `L_onset` is 0 dBmV (generic): one single-channel tuner brief names a "0 dBmV AGC attack
+point" [MC44S803, 2006, preliminary], and the lab bounds it from above, since an onset over 0 dBmV would have RxMER rise from 0 to +10.
+Approx, the whole law: that the AGC acts as a loss ahead of the first stage, dB for dB, is ours, and gain cut inside an LNA raises the
+noise figure less. A part with no onset keeps a fixed noise figure. (Task 35.)
+
+A level change anywhere in the band moves `L̄`, so it moves `CNR_cm` everywhere by the same amount: a raised block of channels costs
+every other subcarrier a little, and a notch gives them a little back. A low part of the band, such as a roll-off's edge, loses more
+to the modem's own noise than it would with a fixed noise figure, since the attenuation is set by the rest of the band.
+
+**Oracles** (`NF_cm` 7 dB, onset 0 dBmV): `L̄` of two 6 MHz channels at 0 and +10 dBmV, **7.40 dBmV**; of a 192 MHz OFDM channel at
++5 dBmV and one 6 MHz SC-QAM at 0 dBmV, **4.91 dBmV**. At `L̄` = 0 dBmV, `NF_eff` **7 dB** and `CNR_cm` **50.42 dB**. At `L̄` = +10
+dBmV, `NF_eff` **17 dB**, and a point at +10 dBmV has `CNR_cm` **50.42 dB**, the same. At −6 dBmV, below the onset, **44.42 dB**,
+which meets PHY Table 46. §4.5's modem at 750 MHz, with `L̄` taken as its 7.24 dBmV for the arithmetic (on the clean fixtures it's 6.9
+and 7.4 dBmV, one on each profile): `NF_eff` 14.24 dB, `CNR_cm` 50.42 dB, and with §4.5's other terms (47, 72.71, 58, 44) MER **41.52 dB**,
+from 41.88.
 
 ### 4.6 MER thresholds and codeword errors
 
@@ -603,6 +636,26 @@ two amps of 60 W each. Pass 1: assume 90 V → I = 2·60/90 = 1.333 A → ΔV =
 
 ---
 
+### 6.4 Hum
+
+Hum is amplitude modulation under 1 kHz from the power system, from amps with defective module supplies and overloaded system
+supplies [SCTE 183 §4.4]. The limit is 3 % p-p [SCTE 183 §1.10, §4.5]. Nothing read gives how a supply's load sets the depth, so a
+supply sag's `hum_pct_pp` is the hum it leaves on the output of every active it feeds, and its effect is computed (task 36). The one
+load figure read, −60 dBc at 15 A for a line extender [CommScope FM332], is 0.1 % p-p taken as `20·log10` of the p-p ratio (approx),
+and under 63 dB of MER even at 30 A, so hum from current through a healthy active isn't modelled.
+
+A modem's AGC and main tap track moderate hum [SCTE 183 §4.5]. Untracked, a sine of `m` p-p moves the amplitude ±`m/2`, an RMS error of
+`m/(2√2)` of the signal:
+
+    MER_hum = −20·log10(m / (2·√2))
+
+It enters §4.5's sum at the active's output, as a share of the signal there, like `MER_src`; humming actives along a cascade add as
+power. Approx, the whole term: no tracking is assumed, it reads downstream only, and FEC sees the average. The one check is one vendor's
+7 % with MER under 32 dB [VIAVI hum application note]: 7 % gives 32.13 dB.
+
+**Oracles:** 3 % p-p, **39.49 dB**. 5 %, **35.05 dB**. 7 %, **32.13 dB**. Two actives at 5 %, **32.04 dB**. §4.5's modem at 41.88 dB
+under one active at 5 %: **34.23 dB**.
+
 ## 7. Return path
 
 ### 7.1 Upstream path loss
@@ -797,7 +850,7 @@ midnight on the simulated day.
 | Amp drift / failure | `amp_id`, `state` (`Drift { gain_delta_db, tilt_delta_db, compression_onset_dbmv: Option }` or `Failed`), `onset` (step/ramp) | `Drift` modifies that amp's output and, above the onset level, its distortion (§4.4); `Failed` means no output (an explicit state, because JSON cannot carry −∞) |
 | Upstream ingress | `entry_location`, `f_mhz`, `bw_mhz`, `power_dbmv`, `schedule` (time-of-day profile), `burst: Option { duration_ms, rate_per_s }` | Injects noise at the point; funnels per §7.3. With `burst`, FEC uses peak noise while RxMER and SNR use time-average power |
 | Downstream ingress | `entry_location`, `f_mhz`, `bw_mhz`, `power_dbmv`, `schedule` (time-of-day profile) | Injects noise at the point; reaches modems downstream of it, reduced by path loss, per §4.5. An entry on a drop reaches only that modem |
-| Power supply sag | `psu_id`, `v_delta`, `schedule` | Lowers V_supply; brownouts per §6.3 |
+| Power supply sag | `psu_id`, `v_delta`, `schedule`, optional `hum_pct_pp` | Lowers V_supply; brownouts per §6.3. With `hum_pct_pp`, every active it feeds carries that hum on its output (§6.4) |
 | Bad drop | `modem_id`, `extra_loss_db`, optional `return_loss_db` | Adds loss (and optionally a mismatch) on one drop only |
 | Resonant peak | `amp_id`, `f0_mhz`, `gain_db`, `width_mhz` | Adds `gain·exp(−((f−f0)/width)²)` dB at the amp's output, minimum phase. The amp's CIN worsens 2 dB per dB of local rise (§4.4's third-order slope, approx), so RxMER dips where the level peaks. **Oracle:** CIN 60 dB, 17 dB peak: CIN at f0 is 60 − 34 = **26 dB** |
 | Adjacent level offset | `f_lo_mhz`, `f_hi_mhz`, `offset_db` | A block's level at the node's output moves by `offset_db`. All below inherit it. A high block costs its OFDM neighbour through §4.5.1, and a low block loses CNR on its own |
@@ -1049,9 +1102,10 @@ passive return costs 1.5 dB: `Loss_up` = 1.37 + 23.0 + 0.83 + 0.20 + 0.11 + 1.50
   loss, which is the end of the line's reflection.
 - **The floor.** More reflectors mean many more pairs. §5.1's per-pair floor stays: a healthy pair below −50 dB is dropped, a pair with
   a fault below −80 dB. The walk counts what it drops, per modem, as the summed power of each dropped echo at §5.1's 100 MHz reference,
-  relative to the main signal. On the whole as-built fixture at 20 °C, either profile, each modem's dropped echoes sum to **−38.5 to
-  −41.7 dB** (`modem-1`, the first tap's, −41.75), and the 7 to 19 echoes it keeps to −28.5 to −32.4 dB: what the floor drops is 9 to 12
-  dB below what it keeps. Dropped echoes aren't summed into a noise term, for the reason §4.5 gives.
+  relative to the main signal. On the whole as-built fixture at 20 °C, either profile, each modem's dropped echoes sum to **−37.6 to
+  −41.5 dB** (`modem-1`, the first tap's, −41.52), and the 81 to 172 echoes it keeps to −26.6 to −30.8 dB: what the floor drops is 10 to
+  11 dB below what it keeps. (Task 37's cable structure, §14.1, which pairs with everything. Before it, with task 33's tap tables, −38.4 to
+  −42.0, keeping 8 to 21, 10 to 12 dB below; with every tap at a flat 18 dB, −38.5 to −41.7, keeping 7 to 19.) Dropped echoes aren't summed into a noise term, for the reason §4.5 gives.
 - **Keeping homes cheap** (task 22's latency bar). A home adds about nine kept echoes to each modem's path, each costing a power, a
   sine and a cosine at every grid frequency. Where a home's reflector takes part (anything below its ground block, filter, drop amp or
   set-top, on house cable, or a fitting), the echo is computed exactly every 32 points of an evenly spaced stretch of the grid, with
@@ -1071,6 +1125,36 @@ and `modem-8`. `tap-4`'s own 18 dB input makes the same cavity at **−47.90 dB*
 
 **Oracle (fittings and an inserter in the level).** Each `.500` pin connector costs 0.05 dB, so the as-built fixture's two per span
 take 0.10 dB a span. `pi-generic-1218` loses 0.4 dB at 55 MHz, 0.5 at 1000 and 0.9 at 1218: **0.474 dB** at 750 MHz.
+
+### 14.1 Structural return loss (task 37)
+
+A cable reflects a little all along its length. Its part's `structural_return_loss` table is what a reel long enough that its far end
+doesn't matter returns in total, its SRL; the generic parts sit at their standard's minimum, the worst a compliant reel may be: hardline
+30 dB to 1002 MHz, 24 dB to 1218, 20 dB to 3000 [SCTE 15 §15.5 Table 8]; drop 20 dB to 1218 MHz, 15 dB to 3000 [SCTE 74 §11] (approx).
+
+- **Density.** With a uniform, incoherent reflection power `ρ(f)` per foot, `Γ²_srl = ∫ρ·e^(−2αx)dx = ρ/(2α)`, `α` the cable's §1.1
+  attenuation at 20 °C in nepers per foot, `A(f)/(100·8.686)`. So `ρ(f) = 10^(−SRL(f)/10)·2α(f)` [inferred].
+- **Steps.** A span, drop or house run of `L` ft carries `N = clamp(round(L/50), 2, 8)` healthy reflectors facing both ways, one at a
+  seeded place in each of `N` equal stretches, each with a seeded sign and return loss
+
+      RL_step(f) = SRL(f) − 10·log10(2α(f)·L/N)
+
+  tabulated at fixed frequencies, 5 MHz, the SRL table's points and every 100 MHz to 1218 MHz, held flat above, and read as §14's
+  tables are, so the answer at a frequency doesn't depend on the grid. The walk's cable loss between
+  them does the rest: seen from the top, the run returns `SRL − 10·log10(1 − e^(−2αL))` whatever `N` is.
+- **The floor.** A step's pair with another reflector is kept or dropped on the run's summed echo, its own `E` plus `10·log10(N)`, so
+  splitting doesn't drop it. A dropped pair with a step is counted at the 100 MHz reference with the step's return loss there, since
+  its lowest, at the band's top, would overstate it. Two steps' pairs are counted as dropped and not computed (approx): on a 20 dB
+  drop two steps 50 ft apart echo at about −49 dB at 750 MHz, but computing every such pair on the as-built fixture kept about 2.5
+  times the echoes and moved each modem's kept sum by under 0.05 dB.
+- **Left out (approx).** No leak to other tap ports through isolation (§5.1's off-path echo); a run nothing reads isn't walked; steps'
+  echoes are synthesized by chunks, as a home's are; temperature moves the loss between steps but not `ρ`.
+- **Seed.** Drawn from the edge's id and the domain-randomization seed (§8), 0 without one: the structure is the reel's, the same in a
+  clean and a faulted run.
+
+**Oracle.** `cable-500-p3` at 750 MHz: `A` = 1.9827 dB/100 ft, `2α` = 0.0045653 /ft. A 300 ft span: `N` = 6, `RL_step` = **36.42 dB**,
+summed from its top **31.27 dB**. `drop-rg6` at 750 MHz, `A` = 5.615 dB/100 ft, a 100 ft drop: `N` = 2, `RL_step` = **21.89 dB**, summed
+**21.39 dB**.
 
 ---
 

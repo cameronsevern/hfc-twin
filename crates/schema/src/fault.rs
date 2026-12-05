@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::common::{EdgeId, ElementId, LonLat, PortId, Timestamp};
 
 /// Version of this schema.
-pub const SCHEMA_VERSION: &str = "5";
+pub const SCHEMA_VERSION: &str = "6";
 
 /// The faults applied to one plant, and the seed behind their random parts.
 #[derive(Serialize, Deserialize, JsonSchema, Debug, Clone, PartialEq)]
@@ -173,6 +173,10 @@ pub enum FaultKind {
         v_delta: f64,
         /// Time-of-day profile.
         schedule: Schedule,
+        /// Hum it leaves on the output of every active it feeds, peak-to-peak percent of carrier (§6.4), on the same schedule.
+        /// Absent is none. Version 6.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        hum_pct_pp: Option<f64>,
     },
     /// Loss on one drop only.
     BadDrop {
@@ -429,19 +433,20 @@ pub enum RpdFailureMode {
     Dead,
 }
 
-/// Whether a model trained on `version` can read this schema's faults. Versions 3 to 5 added faults and an optional
+/// Whether a model trained on `version` can read this schema's faults. Versions 3 to 6 added faults and an optional
 /// field a version 2 model never saw and changed none it did. The sim moved under it too, so scores it reports are stale until it's
 /// retrained, but what it reads still means the same.
 pub fn model_can_read(version: &str) -> bool {
-    matches!(version, "2" | "3" | "4" | "5")
+    matches!(version, "2" | "3" | "4" | "5" | "6")
 }
 
-/// Brings a fault set from an earlier version to this one. Versions 2 to 5 only added variants and optional fields that
-/// default to what the sim did before (version 4: a connector's couplings; version 5: task 19's damage events), so earlier
+/// Brings a fault set from an earlier version to this one. Versions 2 to 6 only added variants and optional fields that
+/// default to what the sim did before (version 4: a connector's couplings; version 5: task 19's damage events; version 6: a
+/// supply's hum, task 36), so earlier
 /// data means the same.
 pub fn migrate(mut set: FaultSet) -> Result<FaultSet, String> {
     match set.schema_version.as_str() {
-        "1" | "2" | "3" | "4" | "5" => {
+        "1" | "2" | "3" | "4" | "5" | "6" => {
             set.schema_version = SCHEMA_VERSION.to_string();
             Ok(set)
         }

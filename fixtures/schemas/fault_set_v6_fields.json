@@ -1,0 +1,44 @@
+{
+  "schema_version": "6",
+  "seed": 13,
+  "faults": [
+    {
+      "onset": "Instant",
+      "kind": {
+        "PowerSupplySag": {
+          "psu_id": "power-supply",
+          "v_delta": -5.0,
+          "schedule": {
+            "hourly_multipliers": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "hum_pct_pp": 6.0
+        }
+      }
+    }
+  ]
+}

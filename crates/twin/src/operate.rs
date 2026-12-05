@@ -82,7 +82,8 @@ pub struct StateArgs {
 pub struct ActArgs {
     /// What happens, in both worlds: `{"Storm": {"hours": 6, "wind_m_per_s": 25, "rain_mm_per_hr": 20}}`,
     /// `{"HeatWave": {"hours": 8, "delta_c": 12}}`, `{"PowerCut": {"center": {...}, "radius_ft": 600, "hours": 3}}`,
-    /// `{"DigIn": {"near": null}}`, `{"CarHit": {"near": {...}}}`, or `"FiberCut"`.
+    /// `{"DigIn": {"near": null}}`, `{"CarHit": {"near": {...}}}`, `"FiberCut"`, `{"Lightning": {"at": {...}}}`, or
+    /// `{"Fire": {"center": {...}, "radius_ft": 400}}`.
     pub action: Value,
     /// The world time it happens, seconds. Default, and at the soonest, the next minute.
     #[serde(default)]

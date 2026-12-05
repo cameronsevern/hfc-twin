@@ -13,14 +13,15 @@ use crate::common::{ComponentId, PortId, is_false};
 use crate::profile::{Direction, Profile};
 
 /// Version of this schema. Version 2 added classes and optional fields, and changed nothing version 1 had
-/// (`docs/tasks/21-as-built-schemas.md`). Version 3 added a modem's transmit MER (`docs/tasks/30-upstream-ofdma.md`).
-pub const SCHEMA_VERSION: &str = "3";
+/// (`docs/tasks/21-as-built-schemas.md`). Version 3 added a modem's transmit MER (`docs/tasks/30-upstream-ofdma.md`). Version 4 added a
+/// modem's AGC onset (`docs/tasks/35-modem-front-end.md`).
+pub const SCHEMA_VERSION: &str = "5";
 
-/// Brings a library from an earlier version to this one. Versions 2 and 3 only added classes and optional fields that
+/// Brings a library from an earlier version to this one. Versions 2 to 5 only added classes and optional fields that
 /// are left out when absent, so an earlier library means the same.
 pub fn migrate(mut library: ComponentLibrary) -> Result<ComponentLibrary, String> {
     match library.schema_version.as_str() {
-        "1" | "2" | "3" => {
+        "1" | "2" | "3" | "4" | "5" => {
             library.schema_version = SCHEMA_VERSION.to_string();
             Ok(library)
         }
@@ -519,6 +520,11 @@ pub struct CableSpec {
     /// `r_loop_ohm_per_kft` at every temperature, as version 1 did. Version 2.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub r_loop_k_temp: Option<f64>,
+    /// Structural return loss: what a reel long enough that its far end doesn't matter reflects in total, from small variations in
+    /// its impedance along it, `(f_mhz, return_loss_db)` ascending (§14.1). Absent, the cable reflects nothing along its length, as
+    /// version 4 did. Version 5.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub structural_return_loss: Option<Vec<ReturnLossPoint>>,
 }
 
 /// A point in a loss table, interpolated linearly in dB (§2.1).
@@ -921,6 +927,10 @@ pub struct ModemSpec {
     /// MER of its OFDMA transmitter at full grant, dB (§21): the best upstream RxMER the CMTS can read from it. Version 3.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub us_tx_mer_db: Option<f64>,
+    /// Mean input per 6 MHz above which its front end attenuates, dBmV, so its noise figure rises dB for dB (§4.5.2). Absent,
+    /// the noise figure is fixed. Version 4.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agc_onset_dbmv: Option<f64>,
 }
 
 /// What a plug-in does. Forward kinds sit after the forward diplexer leg, return kinds after the return leg, and a tap

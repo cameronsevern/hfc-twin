@@ -373,6 +373,8 @@ pub struct Overlay {
     pub rf_off: BTreeSet<ElementId>,
     /// Supply voltage changes, by supply, volts.
     pub psu_v_delta: BTreeMap<ElementId, f64>,
+    /// §6.4: hum on each active's output from the supply feeding it, peak-to-peak percent.
+    pub active_hum_pct: BTreeMap<ElementId, f64>,
     /// §8: blocks whose level at the node's output is off, as `(f_lo_mhz, f_hi_mhz, offset_db)`.
     pub source_offsets: Vec<(f64, f64, f64)>,
     /// §8: fall in the node's `CNR_opt`, dB.
@@ -396,6 +398,8 @@ pub struct Overlay {
     pub plugin_draws: BTreeMap<ElementId, PlugInDraws>,
     /// §8: a fitting's return loss offset, drawn within its part's tolerance, dB, by edge and the fitting's index on it.
     pub fitting_rl_draws: BTreeMap<(EdgeId, usize), f64>,
+    /// §14.1: the seed a cable's structure is drawn from with its edge's id: domain randomization's, 0 without it.
+    pub structure_seed: u64,
     /// §20.1: spans cut through, which carry no AC past the cut.
     pub ac_open: BTreeSet<EdgeId>,
     /// §20.4: shorts across the hardline, which draw current from the supply that reaches them.
@@ -431,6 +435,7 @@ impl Default for Overlay {
             down: BTreeSet::new(),
             rf_off: BTreeSet::new(),
             psu_v_delta: BTreeMap::new(),
+            active_hum_pct: BTreeMap::new(),
             source_offsets: Vec::new(),
             optics_cnr_loss_db: 0.0,
             optics_cnr_db: None,
@@ -442,6 +447,7 @@ impl Default for Overlay {
             modem_draws: BTreeMap::new(),
             plugin_draws: BTreeMap::new(),
             fitting_rl_draws: BTreeMap::new(),
+            structure_seed: 0,
             ac_open: BTreeSet::new(),
             shorts: Vec::new(),
             supplies_out: BTreeMap::new(),

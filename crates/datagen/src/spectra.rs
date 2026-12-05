@@ -509,7 +509,9 @@ mod tests {
                 return_loss_db: None,
             }]
         };
-        let (_, shapes) = labelled(&[(Shape::LowMer, drop(30.0))], "modem-8");
+        // 33 dB, from 30 before task 35: a lower noise figure, capped by the front end above its onset, leaves the clean curve
+        // nearer what's left, so the same fall takes a deeper drop. Past 34 dB it drops off.
+        let (_, shapes) = labelled(&[(Shape::LowMer, drop(33.0))], "modem-8");
         assert!(
             shapes[0].worst_fall_db >= 15.0,
             "{}",

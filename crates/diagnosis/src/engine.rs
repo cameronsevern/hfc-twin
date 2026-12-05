@@ -392,12 +392,14 @@ fn move_param(graph: &PlantGraph<'_>, fault: &Fault, variant: usize, step: f64) 
                 psu_id,
                 v_delta,
                 schedule,
+                hum_pct_pp,
             },
             0,
         ) => FaultKind::PowerSupplySag {
             psu_id: psu_id.clone(),
             v_delta: v_delta + step * 2.0,
             schedule: schedule.clone(),
+            hum_pct_pp: *hum_pct_pp,
         },
         (
             FaultKind::BadDrop {

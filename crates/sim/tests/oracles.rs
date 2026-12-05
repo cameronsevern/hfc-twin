@@ -12,7 +12,10 @@ use schema::plant::Plant;
 use schema::profile::Profile;
 use sim::ac::{FeedSegment, solve_ac, solve_feed};
 use sim::budget::{check_physics, level_budget};
-use sim::cable::{atten_db_per_100ft, cable_loss_db, delay_us};
+use sim::cable::{
+    atten_db_per_100ft, cable_loss_db, delay_us, structure_step_rl_db, structure_steps,
+    structure_summed_rl_db, two_alpha_np_per_ft,
+};
 use sim::echo::{
     cavity_delay_us, cavity_len_from_ripple_ft, cavity_level_db, ripple_period_mhz, ripple_pp_db,
 };
@@ -260,6 +263,103 @@ fn section_4_5_mer() {
     let (with_optics, level) = mer_at_modem(&low(), "modem-4", 750.0, &Overlay::default());
     assert!(with_optics < mer);
     close(level, 7.42, 0.01);
+}
+
+/// §4.5.2: the front end's noise figure above its AGC onset (task 35).
+#[test]
+fn section_4_5_2_front_end() {
+    close(mean_level_dbmv(&[(0.0, 6.0), (10.0, 6.0)]), 7.40, 0.005);
+    close(mean_level_dbmv(&[(5.0, 192.0), (0.0, 6.0)]), 4.91, 0.005);
+    assert_eq!(mean_level_dbmv(&[]), f64::NEG_INFINITY);
+    close(front_end_nf_db(7.0, Some(0.0), 0.0), 7.0, 1e-12);
+    close(
+        cnr_cm_db(0.0, front_end_nf_db(7.0, Some(0.0), 0.0)),
+        50.42,
+        0.005,
+    );
+    close(front_end_nf_db(7.0, Some(0.0), 10.0), 17.0, 1e-12);
+    close(
+        cnr_cm_db(10.0, front_end_nf_db(7.0, Some(0.0), 10.0)),
+        50.42,
+        0.005,
+    );
+    close(
+        cnr_cm_db(-6.0, front_end_nf_db(7.0, Some(0.0), -6.0)),
+        44.42,
+        0.005,
+    );
+    // No onset: a fixed noise figure, as before.
+    close(front_end_nf_db(7.0, None, 10.0), 7.0, 1e-12);
+    // §4.5's modem with its mean level taken as 7.24 dBmV.
+    let nf = front_end_nf_db(7.0, Some(0.0), 7.24);
+    close(nf, 14.24, 1e-12);
+    close(cnr_cm_db(7.24, nf), 50.42, 0.005);
+    close(
+        mer_from_terms_db([47.0, 72.71, 58.0, cnr_cm_db(7.24, nf), 44.0]),
+        41.52,
+        0.01,
+    );
+}
+
+/// §14.1: a cable's healthy reflection along its length, from its structural return loss (task 37).
+#[test]
+fn section_14_1_structural_return_loss() {
+    let fixture = high();
+    let hardline = cable_500(&fixture);
+    let a_db = atten_db_per_100ft(&hardline, 750.0);
+    assert!((a_db - 1.9827).abs() < 1e-4, "{a_db}");
+    assert!((two_alpha_np_per_ft(a_db) - 0.0045653).abs() < 1e-7);
+    assert_eq!(structure_steps(300.0), 6);
+    assert!((structure_step_rl_db(30.0, a_db, 50.0) - 36.42).abs() < 0.005);
+    assert!((structure_summed_rl_db(30.0, a_db, 300.0) - 31.27).abs() < 0.005);
+    // drop-rg6: a = 0.2013, b = 0.000136.
+    let drop_db = 0.2013 * 750f64.sqrt() + 0.000136 * 750.0;
+    assert!((drop_db - 5.615).abs() < 1e-3, "{drop_db}");
+    assert_eq!(structure_steps(100.0), 2);
+    assert!((structure_step_rl_db(20.0, drop_db, 50.0) - 21.89).abs() < 0.005);
+    assert!((structure_summed_rl_db(20.0, drop_db, 100.0) - 21.39).abs() < 0.005);
+    assert_eq!(structure_steps(10.0), 2);
+    assert_eq!(structure_steps(5000.0), 8);
+
+    // At the N the rule gives, or the most it allows, a run's steps through the loss between them sum to the closed form: each
+    // step at the middle of its stretch.
+    let summed = |len_ft: f64, n: usize, atten: f64| {
+        let step_ft = len_ft / n as f64;
+        let two_alpha = two_alpha_np_per_ft(atten);
+        let power: f64 = (0..n)
+            .map(|k| {
+                let x_ft = (k as f64 + 0.5) * step_ft;
+                lin(-structure_step_rl_db(30.0, atten, step_ft)) * (-two_alpha * x_ft).exp()
+            })
+            .sum();
+        -db(power)
+    };
+    for len_ft in [100.0, 300.0, 600.0] {
+        for n in [structure_steps(len_ft), 8] {
+            let closed = structure_summed_rl_db(30.0, a_db, len_ft);
+            assert!(
+                (summed(len_ft, n, a_db) - closed).abs() < 0.2,
+                "{len_ft} ft, N {n}"
+            );
+        }
+    }
+    // A reel long enough that its far end doesn't matter returns its SRL.
+    assert!((structure_summed_rl_db(30.0, a_db, 5000.0) - 30.0).abs() < 0.1);
+}
+
+/// §6.4: hum's MER, untracked (task 36).
+#[test]
+fn section_6_4_hum() {
+    close(mer_hum_db(3.0), 39.49, 0.005);
+    close(mer_hum_db(5.0), 35.05, 0.005);
+    close(mer_hum_db(7.0), 32.13, 0.005);
+    assert_eq!(mer_hum_db(0.0), f64::INFINITY);
+    close(
+        mer_from_terms_db([mer_hum_db(5.0), mer_hum_db(5.0)]),
+        32.04,
+        0.005,
+    );
+    close(mer_from_terms_db([mer_hum_db(5.0), 41.88]), 34.23, 0.005);
 }
 
 #[test]
@@ -944,6 +1044,18 @@ fn common_path_density_matches_its_oracle() {
 /// §13's plant: `one_street` low-split with `fixtures/one_street_as_built/`'s homes hung on its taps, no fittings. Home 2 on
 /// `tap-1` port 2 in place of its drop, home 8 on port 3, home 3 (the drop amp) on port 4, home 4 (the filter) on `tap-2` port 3.
 /// Ids that `one_street` already uses get an `x`.
+/// A fixture whose cables state no structural return loss (§14.1), for a hand figure that leaves it out.
+fn without_structure(mut fixture: Fixture) -> Fixture {
+    for component in &mut fixture.library.components {
+        if let schema::component::ComponentSpec::Cable(spec)
+        | schema::component::ComponentSpec::Drop(spec) = &mut component.spec
+        {
+            spec.structural_return_loss = None;
+        }
+    }
+    fixture
+}
+
 fn with_homes() -> Fixture {
     use schema::common::ComponentId;
     use schema::plant::EdgeKind;
@@ -1055,11 +1167,21 @@ fn section_13_premises() {
     has("modem-8a", 0.08373, -43.930);
     has("modem-8b", 0.04784, -42.246);
 
-    // The drop amp's own noise: the only §4.5 term `modem-3x` has that `modem-1`, on the same tap, doesn't.
+    // The drop amp's own noise: the only §4.5 term `modem-3x` has that `modem-1`, on the same tap, doesn't. Its CNR reads its
+    // input level with the ripple there, and the cable structure's ripple (§14.1) moves that by about 0.12 dB at 750 MHz, so the
+    // hand figure is checked without it.
+    let smooth = without_structure(with_homes());
+    let smooth_graph = smooth.graph();
     let inv = |modem: &str| {
-        at_modem(&graph, &sample, &clean, Band::Down, modem, 750.0, |v| {
-            v.inv_plant[0]
-        })
+        at_modem(
+            &smooth_graph,
+            &sample,
+            &clean,
+            Band::Down,
+            modem,
+            750.0,
+            |v| v.inv_plant[0],
+        )
     };
     close(db(inv("modem-3x") - inv("modem-1")), -62.573, 0.05);
 }
@@ -1825,22 +1947,84 @@ fn floor_figures(fixture: &Fixture) -> Vec<(String, usize, f64, f64)> {
     out
 }
 
+/// §14.1 in the walk: `one_street`'s `drop-2`, 150 ft of `drop-rg6`, carries N = 3 steps of 21.89 dB at 750 MHz. Each makes a
+/// cavity with `modem-2`'s 18 dB input below it and with `tap-1`'s 18 dB port above it, so six echoes, each
+/// `E = −(21.89 + 18 + 2·A·d/100)` at `τ = 2d/(v·c)` for the `d` ft between, and none of them there without the structure.
+#[test]
+fn section_14_1_a_drops_steps_in_the_walk() {
+    let sample = at(20.0);
+    let clean = Overlay::default();
+    let echoes = |fixture: &Fixture| {
+        let graph = fixture.graph();
+        at_modem(&graph, &sample, &clean, Band::Down, "modem-2", 750.0, |v| {
+            v.echoes.to_vec()
+        })
+    };
+    let fixture = low();
+    let drop = match &fixture
+        .library
+        .get(&schema::common::ComponentId::new("drop-rg6"))
+        .unwrap()
+        .spec
+    {
+        schema::component::ComponentSpec::Drop(spec) => spec.clone(),
+        _ => panic!(),
+    };
+    let a_db = atten_db_per_100ft(&drop, 750.0);
+    let step_db = structure_step_rl_db(20.0, a_db, 50.0);
+    assert_eq!(structure_steps(150.0), 3);
+    close(step_db, 21.89, 0.005);
+    let matching = |found: &[sim::walk::Echo]| {
+        found
+            .iter()
+            .filter(|e| {
+                let d_ft = e.tau_us / 2.0 / delay_us(&drop, 1.0);
+                let expected = -(step_db + 18.0 + 2.0 * a_db * d_ft / 100.0);
+                d_ft < 150.0 && (db(e.rho * e.rho) - expected).abs() < 0.01
+            })
+            .count()
+    };
+    assert_eq!(matching(&echoes(&fixture)), 6);
+    assert_eq!(matching(&echoes(&without_structure(low()))), 0);
+}
+
+/// §14.1: a cable part that states no structural return loss reflects nothing along its length, so the floor's figures are
+/// what they were before task 37.
+#[test]
+fn section_14_1_a_cable_without_structure_reads_as_before() {
+    for fixture in [as_built_low(), as_built_high()] {
+        let rows = floor_figures(&without_structure(fixture));
+        assert_eq!(rows.len(), 9);
+        for (modem, kept_n, discarded_db, kept_db) in &rows {
+            assert!(
+                (-42.1..=-38.3).contains(discarded_db),
+                "{modem}: dropped {discarded_db}"
+            );
+            assert!((-31.8..=-27.1).contains(kept_db), "{modem}: kept {kept_db}");
+            assert!((8..=21).contains(kept_n), "{modem}: {kept_n}");
+        }
+        close(rows[0].2, -42.043, 0.001);
+    }
+}
+
 #[test]
 fn section_14_what_the_floor_discards_on_the_whole_fixture() {
     for fixture in [as_built_low(), as_built_high()] {
         let rows = floor_figures(&fixture);
         assert_eq!(rows.len(), 9);
         for (modem, kept_n, discarded_db, kept_db) in &rows {
+            // Task 37: every run's cable structure pairs too, so the floor keeps far more, and drops a little more.
             assert!(
-                (-41.8..=-38.4).contains(discarded_db),
+                (-41.6..=-37.5).contains(discarded_db),
                 "{modem}: dropped {discarded_db}"
             );
-            assert!((-32.5..=-28.5).contains(kept_db), "{modem}: kept {kept_db}");
-            assert!(kept_db - discarded_db >= 9.0, "{modem}");
-            assert!(*kept_n >= 7, "{modem}");
+            // Task 33: the taps' sheet tables reflect more than the flat 18 dB did, so more pairs clear the floor.
+            assert!((-30.9..=-26.5).contains(kept_db), "{modem}: kept {kept_db}");
+            assert!(kept_db - discarded_db >= 10.0, "{modem}");
+            assert!(*kept_n >= 80, "{modem}");
         }
         let (_, _, first, _) = &rows[0];
-        close(*first, -41.747, 0.001);
+        close(*first, -41.523, 0.001);
     }
 }
 

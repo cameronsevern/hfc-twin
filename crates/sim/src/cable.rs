@@ -79,3 +79,31 @@ pub fn exposure_temp_c(sample: &EnvironmentSample, exposure: Exposure) -> f64 {
         Exposure::Indoor => INDOOR_TEMP_C,
     }
 }
+
+/// §14.1: a run's healthy reflectors are about one per this many feet.
+pub const STRUCTURE_STEP_FT: f64 = 50.0;
+/// §14.1: and no fewer than these.
+pub const STRUCTURE_STEPS_MIN: usize = 2;
+/// §14.1: nor more than these.
+pub const STRUCTURE_STEPS_MAX: usize = 8;
+
+/// §14.1: how many healthy reflectors a run of `len_ft` carries.
+pub fn structure_steps(len_ft: f64) -> usize {
+    ((len_ft / STRUCTURE_STEP_FT).round() as usize).clamp(STRUCTURE_STEPS_MIN, STRUCTURE_STEPS_MAX)
+}
+
+/// §14.1: the round-trip attenuation `2α`, nepers per foot, of `atten_db_per_100ft`.
+pub fn two_alpha_np_per_ft(atten_db_per_100ft: f64) -> f64 {
+    2.0 * atten_db_per_100ft / 100.0 / (20.0 / std::f64::consts::LN_10)
+}
+
+/// §14.1: a step's return loss, dB: `SRL − 10·log10(2α·step)`. Its power is the reel's density `10^(−SRL/10)·2α` over its
+/// stretch of `step_ft`.
+pub fn structure_step_rl_db(srl_db: f64, atten_db_per_100ft: f64, step_ft: f64) -> f64 {
+    srl_db - 10.0 * (two_alpha_np_per_ft(atten_db_per_100ft) * step_ft).log10()
+}
+
+/// §14.1: what a run of `len_ft` reflects in total seen from its top, dB: `SRL − 10·log10(1 − e^(−2αL))`.
+pub fn structure_summed_rl_db(srl_db: f64, atten_db_per_100ft: f64, len_ft: f64) -> f64 {
+    srl_db - 10.0 * (1.0 - (-two_alpha_np_per_ft(atten_db_per_100ft) * len_ft).exp()).log10()
+}

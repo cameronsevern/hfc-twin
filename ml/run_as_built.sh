@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Everything docs/tasks/24-as-built-diagnosis-and-selection.md reports, from nothing. Run from the repo root. All synthetic: real streets
-# on the maps, invented version 2 plant, simulated faults and telemetry. About 25 hours on 16 threads.
+# on the maps, invented version 2 plant, simulated faults and telemetry. About 25 hours on 16 threads before task 37's structural return
+# loss, which makes runs 1.4 to 1.8 times slower: 35 to 45 hours since.
 #
 # Resumable: a file already written is kept, a long command writes shards under `<file>.shards-*` and skips the ones there, and
 # sensitivity keeps whole draws under `<file>.draws`. Every row and run is seeded from its index, so a resumed run writes the same
@@ -73,7 +74,7 @@ once $A/gnn_latency.json ./target/release/examples/ab_latency
 if [ "${1:-}" = train ]; then exit 0; fi
 
 # Hybrids: everything a rule reads. Two hours in, a guard compares the rate with the spec's table and stops the queue if the whole plan
-# now reads over 30 hours.
+# now reads over 60 hours (30 before task 37 slowed every run).
 [ -e "$OUT/hybrids.at" ] || stamp hybrids
 guard() {
   sleep 7200
@@ -95,7 +96,7 @@ guard() {
     rate = d / (t - h); left = (790079 - d) / rate + 295856 / rate;
     total = (t - s + left) / 3600;
     printf "guard at %s: %.0f CPU s of hybrids in %.0f s, %.1f CPU s a second; the plan now reads %.1f hours\n", t, d, t - h, rate, total;
-    exit (total > 30) }' > "$OUT/guard.txt" || { cat "$OUT/guard.txt"; touch "$HFC_STOP_FILE"; echo "guard: over 30 hours, stopping" >> "$OUT/guard.txt"; }
+    exit (total > 60) }' > "$OUT/guard.txt" || { cat "$OUT/guard.txt"; touch "$HFC_STOP_FILE"; echo "guard: over 60 hours, stopping" >> "$OUT/guard.txt"; }
   cat "$OUT/guard.txt"
 }
 if [ ! -e "$OUT/guard.txt" ]; then guard & GUARD=$!; else GUARD=""; fi

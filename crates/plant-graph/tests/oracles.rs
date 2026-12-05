@@ -589,6 +589,7 @@ fn fault_naming_the_wrong_kind_of_element() {
         schedule: Schedule {
             hourly_multipliers: [1.0; 24],
         },
+        hum_pct_pp: None,
     };
     assert_eq!(problem(supply), FaultRefProblem::UnknownSupply(id("psu-9")));
 }

@@ -86,12 +86,40 @@
       "confidence": "Generic",
       "note": "No published rate was found."
     },
+    "fire_outage_hours": {
+      "value": 24.0,
+      "unit": "hours, mean, the power company keeps a burned area off",
+      "source_url": null,
+      "confidence": "Generic",
+      "note": "Judgement."
+    },
     "handle_min": {
       "value": 8.8,
       "unit": "minutes, mean, per call",
       "source_url": "https://www.outsourceaccelerator.com/glossary/call-length",
       "confidence": "Published",
       "note": "Telecom average handle time, 8 minutes 48 seconds, against 5:24 for retail, from a Cornell report relayed by Call Centre Helper; the page says neither is dated at its source."
+    },
+    "lightning_damage_chance": {
+      "value": 0.5,
+      "unit": "chance an active or supply at the strike point fails",
+      "source_url": null,
+      "confidence": "Generic",
+      "note": "Judgement. The CableLabs plant-protection review says a direct strike damages plant whatever the protection, and gives no rate (task 38)."
+    },
+    "lightning_damage_ft": {
+      "value": 250.0,
+      "unit": "feet over which that chance falls by 1/e",
+      "source_url": null,
+      "confidence": "Generic",
+      "note": "Judgement: no source gives a damage radius or how a surge spreads along the strand or the coax."
+    },
+    "lightning_strikes_per_sq_mile_storm_hour": {
+      "value": 0.5,
+      "unit": "strikes per square mile of the region's box per storm hour, at 10 mm/h of rain, linear in rain",
+      "source_url": null,
+      "confidence": "Generic",
+      "note": "Judgement. No rate of ground strikes per storm hour was read; Vaisala's annual reports give flash density by state per year (task 38). Only storms with rain strike, and the demo's intensity doesn't raise it."
     },
     "line_trucks_per_10000_homes": {
       "value": 1.0,

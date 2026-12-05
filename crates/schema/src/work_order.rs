@@ -9,7 +9,7 @@ use crate::component::ComponentClass;
 use crate::fault::{Fault, FaultKind};
 
 /// Version of this schema.
-pub const SCHEMA_VERSION: &str = "6";
+pub const SCHEMA_VERSION: &str = "7";
 
 /// Namespace for work order ids: UUID v5 of `hfc-twin/work-order` in the URL namespace.
 fn namespace() -> Uuid {
@@ -269,10 +269,11 @@ impl WorkOrder {
 /// nothing of its own: `PolicyEntry::component_class` borrows `ComponentClass`, which component schema version 2 widened,
 /// and a borrowed enum that widens is a schema change too (invariant 3). Version 5 adds causes again: in-home wiring,
 /// misalignment, which version 4 read as a drifted amp, and three fiber causes. Version 6 changes nothing of its own: a work
-/// order's faults are fault schema version 5's, which added task 19's damage events.
+/// order's faults are fault schema version 5's, which added task 19's damage events. Version 7 is the same for fault schema
+/// version 6 (task 36).
 pub fn migrate_policy(mut table: PolicyTable) -> Result<PolicyTable, String> {
     match table.schema_version.as_str() {
-        "1" | "2" | "3" | "4" | "5" | "6" => {
+        "1" | "2" | "3" | "4" | "5" | "6" | "7" => {
             table.schema_version = SCHEMA_VERSION.to_string();
             Ok(table)
         }
@@ -283,10 +284,10 @@ pub fn migrate_policy(mut table: PolicyTable) -> Result<PolicyTable, String> {
 }
 
 /// Brings a work order from an earlier version to this one. Version 4 is version 3, as for the policy table, version 5
-/// only adds causes, and version 6 only follows fault schema version 5.
+/// only adds causes, version 6 only follows fault schema version 5, and version 7 fault schema version 6 (task 36).
 pub fn migrate_work_order(mut order: WorkOrder) -> Result<WorkOrder, String> {
     match order.schema_version.as_str() {
-        "1" | "2" | "3" | "4" | "5" | "6" => {
+        "1" | "2" | "3" | "4" | "5" | "6" | "7" => {
             order.schema_version = SCHEMA_VERSION.to_string();
             Ok(order)
         }

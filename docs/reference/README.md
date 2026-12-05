@@ -72,6 +72,7 @@ Revisions as listed in the library on 2026-11-02.
 | SCTE 257 | Accurate Measurement of Downstream RF Signal Levels | 2024 |
 | SCTE 209 | UHF Leakage, Ingress, Direct Pickup | 2024 |
 | SCTE 205 | Outside Plant Power Recommended Preventive Maintenance | 2022 |
+| CL-ORT | Bowers, review of the CableLabs Outage Reduction Taskforce report on plant protection, Broadband Library, parts one and two (https://broadbandlibrary.com/cablelabs-outage-reduction-taskforce-review-plant-protection/) | 2019, of the 1992 report |
 | SCTE 32 | Ampacity of Coaxial Telecommunications Cables | 2016 (R2021) |
 | SCTE 15 | Specification for Trunk, Feeder and Distribution Coaxial Cable | 2022 |
 | SCTE 74 | Braided 75 Ohm Flexible RF Coaxial Drop Cable | 2023 |

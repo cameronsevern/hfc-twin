@@ -375,7 +375,7 @@ pub fn tool_specs() -> Vec<ToolSpec> {
         ),
         spec::<crate::operate::ActArgs>(
             "ops_act",
-            "Something happens in both worlds, from the next minute or at a later world time: a storm, a heat wave, a power cut, a dig-in, a car into the plant, a fiber cut.",
+            "Something happens in both worlds, from the next minute or at a later world time: a storm, a heat wave, a power cut, a dig-in, a car into the plant, a fiber cut, lightning, a fire.",
         ),
         spec::<NoArgs>(
             "ops_rates",

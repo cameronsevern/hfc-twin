@@ -534,8 +534,17 @@ fn suckout_on_a_span() {
             mer_at(c[modem], f0),
             mer_at(f[modem], f0)
         );
-        // The dip is local: far from f0 nothing moved.
-        assert!((mer_at(c[modem], 1000.0) - mer_at(f[modem], 1000.0)).abs() < 0.1);
+        // The dip is local. Far from f0 the notch's lost power lowers the AGC's composite, which moves every subcarrier the
+        // same small amount (§4.5.2, task 35), so far away the change is flat.
+        let far = |at: f64| mer_at(c[modem], at) - mer_at(f[modem], at);
+        assert!(far(1000.0).abs() < 0.5, "{modem} {}", far(1000.0));
+        // RxMER is read in 0.1 dB steps, so one step of rounding apart.
+        assert!(
+            (far(1000.0) - far(960.0)).abs() < 0.25,
+            "{modem} {} {}",
+            far(1000.0),
+            far(960.0)
+        );
     }
     // Same subcarriers across neighbours.
     let dip_at = |m: &ModemObservation| {
@@ -814,6 +823,7 @@ fn power_sag_browns_out_below_vmin() {
             psu_id: ElementId::new("psu-1"),
             v_delta: -27.0,
             schedule: flat_schedule(),
+            hum_pct_pp: None,
         }],
         &Environment {
             schema_version: "1".into(),
@@ -839,6 +849,56 @@ fn power_sag_browns_out_below_vmin() {
     assert!(amp2.v_in.unwrap() < 60.0);
     let m = by_id(step);
     assert_ne!(m["modem-8"].reg_state, RegState::Operational);
+}
+
+/// §4.5.2 (task 35): above the AGC onset more level buys no RxMER, and below it, it does. Each modem's own drop moves, so the
+/// plant's noise ahead of it doesn't.
+#[test]
+fn rxmer_stops_rising_with_level_above_the_agc_onset() {
+    let fixture = high();
+    let at = |modem: &str, gain_db: f64| {
+        let faults = vec![FaultKind::BadDrop {
+            modem_id: ElementId::new(modem),
+            extra_loss_db: -gain_db,
+            return_loss_db: None,
+        }];
+        mer_mean(by_id(&run(&fixture, faults, &env(20.0, 0.0))[0])[modem])
+    };
+    for modem in D31 {
+        let above = at(modem, 6.0) - at(modem, 0.0);
+        assert!(above.abs() < 0.2, "{modem}: {above}");
+        let below = at(modem, -9.0) - at(modem, -15.0);
+        assert!(below > 1.0, "{modem}: {below}");
+    }
+}
+
+/// §6.4 (task 36): hum on the supply reaches every modem below the actives it feeds, and 0 % moves nothing.
+#[test]
+fn supply_hum_takes_every_modem_it_feeds_down() {
+    let fixture = high();
+    let clean = run(&fixture, vec![], &env(20.0, 0.0));
+    let hum = |pct: Option<f64>| {
+        run(
+            &fixture,
+            vec![FaultKind::PowerSupplySag {
+                psu_id: ElementId::new("psu-1"),
+                v_delta: 0.0,
+                schedule: flat_schedule(),
+                hum_pct_pp: pct,
+            }],
+            &env(20.0, 0.0),
+        )
+    };
+    let (humming, none) = (hum(Some(7.0)), hum(Some(0.0)));
+    let (c, h, z) = (by_id(&clean[0]), by_id(&humming[0]), by_id(&none[0]));
+    for (id, modem) in &c {
+        if modem.rxmer.is_none() {
+            continue;
+        }
+        assert!(mer_mean(h[id]) < 32.2, "{id}: {}", mer_mean(h[id]));
+        assert!(mer_mean(modem) - mer_mean(h[id]) > 5.0, "{id}");
+        assert_eq!(mer_mean(z[id]), mer_mean(modem), "{id}");
+    }
 }
 
 #[test]

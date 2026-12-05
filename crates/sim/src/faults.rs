@@ -565,9 +565,25 @@ impl Overlay {
                 psu_id,
                 v_delta,
                 schedule,
+                hum_pct_pp,
             } => {
-                let change = v_delta * schedule_multiplier(schedule, sample.t) * share;
-                *self.psu_v_delta.entry(psu_id.clone()).or_insert(0.0) += change;
+                let multiplier = schedule_multiplier(schedule, sample.t) * share;
+                *self.psu_v_delta.entry(psu_id.clone()).or_insert(0.0) += v_delta * multiplier;
+                // §6.4: its hum reaches every active it feeds; two on one supply add as power.
+                let hum_pct = hum_pct_pp.unwrap_or(0.0) * multiplier;
+                if hum_pct > 0.0 {
+                    for feed in graph
+                        .power()
+                        .feeds
+                        .iter()
+                        .filter(|f| &f.supply.id == psu_id)
+                    {
+                        for id in &feed.actives {
+                            let m = self.active_hum_pct.entry(id.clone()).or_insert(0.0);
+                            *m = m.hypot(hum_pct);
+                        }
+                    }
+                }
             }
             FaultKind::RfmMisalignment {
                 rpd_id,
@@ -950,6 +966,7 @@ impl Overlay {
                 }
             }
         }
+        self.structure_seed = seed;
         let mut rng = Rng::derive(seed, &[3]);
         self.r_loop_factor = 1.0 + rng.range(-0.1, 0.1);
     }

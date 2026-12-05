@@ -687,6 +687,14 @@
             "PowerSupplySag": {
               "type": "object",
               "properties": {
+                "hum_pct_pp": {
+                  "description": "Hum it leaves on the output of every active it feeds, peak-to-peak percent of carrier (§6.4), on the same schedule.\nAbsent is none. Version 6.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "format": "double"
+                },
                 "psu_id": {
                   "description": "The power supply.",
                   "$ref": "#/$defs/ElementId"

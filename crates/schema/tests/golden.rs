@@ -193,6 +193,21 @@ fn version_1_spectrum_row_migrates() {
     assert!(schema::spectrum::model_can_read("1"));
 }
 
+/// Task 36: version 7 only follows fault schema version 6.
+#[test]
+fn version_6_policy_and_work_order_migrate() {
+    let v6: PolicyTable = serde_json::from_str(&frozen("policy_table.v6.json")).unwrap();
+    assert_eq!(v6.schema_version, "6");
+    let v7 = schema::work_order::migrate_policy(v6.clone()).unwrap();
+    assert_eq!(v7.schema_version, schema::work_order::SCHEMA_VERSION);
+    assert_eq!(v7.entries, v6.entries);
+    let v6: WorkOrder = serde_json::from_str(&frozen("work_order.v6.json")).unwrap();
+    assert_eq!(v6.schema_version, "6");
+    let v7 = schema::work_order::migrate_work_order(v6.clone()).unwrap();
+    assert_eq!(v7.schema_version, schema::work_order::SCHEMA_VERSION);
+    assert_eq!(v7.id, v6.id);
+}
+
 #[test]
 fn version_5_policy_and_work_order_migrate() {
     let v5: PolicyTable = serde_json::from_str(&frozen("policy_table.v5.json")).unwrap();
@@ -268,6 +283,20 @@ fn version_1_plant_library_and_region_migrate() {
     let v3 = schema::component::migrate(v2).unwrap();
     assert_eq!(v3.schema_version, schema::component::SCHEMA_VERSION);
     assert_eq!(v3, samples::component_library());
+
+    // Task 35: version 3 migrates to 4 the same way.
+    let v3: ComponentLibrary = serde_json::from_str(&frozen("component_library.v3.json")).unwrap();
+    assert_eq!(v3.schema_version, "3");
+    let v4 = schema::component::migrate(v3).unwrap();
+    assert_eq!(v4.schema_version, schema::component::SCHEMA_VERSION);
+    assert_eq!(v4, samples::component_library());
+
+    // Task 37: version 4 migrates to 5 the same way.
+    let v4: ComponentLibrary = serde_json::from_str(&frozen("component_library.v4.json")).unwrap();
+    assert_eq!(v4.schema_version, "4");
+    let v5 = schema::component::migrate(v4).unwrap();
+    assert_eq!(v5.schema_version, schema::component::SCHEMA_VERSION);
+    assert_eq!(v5, samples::component_library());
 
     let mut future = samples::plant();
     future.schema_version = "99".into();
@@ -386,6 +415,26 @@ fn fault_set_version_4_migrates() {
     assert_eq!(v5, samples::fault_set());
     assert!(schema::fault::model_can_read("4"));
     assert!(schema::fault::model_can_read("5"));
+}
+
+/// Task 36: version 5's fault sets come forward unchanged, and a model trained on them still reads version 6's.
+#[test]
+fn fault_set_version_5_migrates() {
+    let v5: FaultSet = serde_json::from_str(&frozen("fault_set.v5.json")).unwrap();
+    assert_eq!(v5.schema_version, "5");
+    let v6 = schema::fault::migrate(v5.clone()).unwrap();
+    assert_eq!(v6.schema_version, schema::fault::SCHEMA_VERSION);
+    assert_eq!(v6.faults, v5.faults);
+    assert_eq!(v6, samples::fault_set());
+    assert!(schema::fault::model_can_read("6"));
+}
+
+/// Task 36's supply hum, in a sample of its own.
+#[test]
+fn task_36_hum() {
+    let faults = samples::fault_set_v6();
+    round_trip(&faults);
+    check_golden("fault_set_v6_fields.json", &faults);
 }
 
 /// Task 19's damage events, one of each, in a sample of their own.

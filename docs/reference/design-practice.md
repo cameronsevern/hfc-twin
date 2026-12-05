@@ -76,6 +76,17 @@ The same value loses more in 4- and 8-port faceplates: at 1800 MHz, OTTZ-4-11 is
 
 **Isolation, return loss, hum** [field]. Output-to-tap isolation is 16-25 dB (OTTZ) and 20-41 dB (4RTP), higher for high values; tap-to-tap 16-26 dB [TX-OTTZ; TEL-4RTP]. Return loss is 12-18 dB, falling to 14 dB above 1218 MHz on 4RTP; one Antronix port reads 6 dB at 5-12 MHz (MHT2220) [ANX-MHT]. Hum ≥ 60 dB at 10 A [TX-OTTZ; CS-FFTQ]. All of this fits the 15-18 dB new-tap return loss in plant-and-powering.md §4.
 
+**Return loss by band and port**, dB, as each sheet states it [field] (read 2026-11-21):
+
+| Sheet | Label | Tap ports | Input / output |
+|---|---|---|---|
+| CS-FFTQ | "Specification", no min or typ | 16 at 5‒9, 17 at 10‒1000, 16 at 1001‒1218 | 16 at 5‒9; 10‒749: 17 (2-way), 16 (4-, 8-way); 16 at 750‒1218 |
+| TX-OTTZ (2-way) | Min; below 10 MHz "typical" | 12 at 5-10, 16 at 10-1800 | the same, all ports |
+| TEL-4RTP | Min, every value and port count | 18 at 5-15, 17 at 15-950, 16 at 950-1218, 14 at 1218-1800 | the same |
+| ANX-MHT | Min | most values 16 at 12-50, 17 at 50-492, 16 at 492-1218, 15 to 1794, 13 to 2000; at 5-12 MHz down to 6 (MHT2220), 8 (2223), 10 on several | 15 at 5-12, then as the tap ports; some values 12-14 below 492 (2414, 2811-2817) |
+
+Only ANX-MHT's return loss varies with tap value. No sheet gives a typical above 10 MHz.
+
 **Plug-ins at the tap.** The plug-in sits after the coupler and before the port splitter, so it acts on all ports and not on the through path [CS-TQ; CS-FFTQ block diagram] [field]. Each vendor states its value at a different frequency, so a value means nothing without its family [inferred]:
 
 | Family | Values, dB | What the value is |

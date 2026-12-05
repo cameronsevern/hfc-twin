@@ -51,7 +51,7 @@ Both operators' models are neural and work on the raw curve, so a neural-only ru
 | Sweep generator | [FERREIRA2020 Fig 1] [figure] | 37 | About 20 | About 17 | Narrow comb, about every 6 MHz | |
 | VHF ingress, OFDMA | [FERREIRA2023 §2.1.1] | | | | TV channels 2–6 | One or several per device |
 | Analog modulator, OFDMA | [FERREIRA2023 §2.1.2] | | | | 61.1 or 66.1 MHz | Old VCR, console or set-top in the home |
-| RFoG, OFDMA | [FERREIRA2023 §2.1.3] | | | | Much wider than VHF | A departed customer's fiber equipment left connected |
+| RFoG, OFDMA | [FERREIRA2023 §2.1.3, Fig 4] [figure] | About 48 | About 27 | About 21 | A step at 54 MHz, flat to the channel's top, a few narrow peaks | A departed customer's home still on the tap, carrying its new fiber provider's downstream channels |
 | Multiple | [HRANAC2019 Fig 11] [figure] | 42 → 28 | About 26 | | | Edge roll-off, several ingress bands, a falling baseline |
 
 So field drops of 15–30 dB are in the published record, on roll-offs, LTE and suckouts, and the channel mean hides many of them. A 20 dB drop is squarely inside this.
@@ -88,7 +88,7 @@ Before task 16 the sim drew no ripple at all, even with two 3 dB reflectors, kep
 
 - Ingress bands have square edges and a flat floor. Real ones are rougher.
 - Healthy curves are flat apart from scatter. The public capture slopes −1.18 dB per 100 MHz.
-- Return RxMER read 54 dB when healthy until task 30 added the modem's own transmit MER (`docs/physics.md` §21); it now reads about 43.6 dB, under the spec's 44 dB floor, which fits "over 40". VHF and analog-modulator ingress are drawn at a home; RFoG isn't modelled, since its paper couldn't be read.
+- Return RxMER read 54 dB when healthy until task 30 added the modem's own transmit MER (`docs/physics.md` §21); it now reads about 43.6 dB, under the spec's 44 dB floor, which fits "over 40". VHF, analog-modulator and RFoG ingress are drawn at a home; RFoG as the other provider's downstream from 54 MHz to the top of the band (task 34).
 - Field numbers are readings by eye, so these are ranges, not fits.
 - The fixture is one short street. Other plants may need different parameters to land in the same place.
 - Rows still use `features::SUMMARY_STRIDE` of 8, so training can't see a 3-subcarrier spike until task 17.
@@ -115,5 +115,5 @@ All [inferred]. Under invariant 5 each family above is reached through physical 
 |---|---|
 | ZHU2020 | Zhu, Sundaresan, Rupe (CableLabs), Proactive Network Maintenance using Fast, Accurate Anomaly Localization and Classification on 1-D Data Series, IEEE 2020, [arXiv 2007.08752](https://arxiv.org/abs/2007.08752) |
 | FERREIRA2020 | Ferreira, Harb et al. (Comcast), [Convolutional Neural Networks for Proactive Network Management](https://www.nctatechnicalpapers.com/Paper/2020/2020-convolutional-neural-networks-for-proactive-network-management), SCTE•ISBE 2020 |
-| FERREIRA2023 | Ferreira, Dugan et al. (Comcast), [Detection and Classification of OFDMA Spectrum Impairments by Machine Learning](https://www.nctatechnicalpapers.com/Paper/2023/3579_Ferreira_5204_paper), SCTE 2023 |
+| FERREIRA2023 | Ferreira, Dugan et al. (Comcast), [Detection and Classification of OFDMA Spectrum Impairments by Machine Learning](https://www.nctatechnicalpapers.com/Paper/2023/3579_Ferreira_5204_paper), SCTE 2023; the publisher's page no longer serves it, [archived PDF](http://web.archive.org/web/20250327140621id_/https://www.nctatechnicalpapers.com/Paper/2023/3579_Ferreira_5204_paper/download) |
 | HRANAC2019 | Hranac et al., [Characterizing Network Problems Using DOCSIS 3.1 OFDM RxMER Per Subcarrier Data](https://www.nctatechnicalpapers.com/Paper/2019/2019-characterizing-network-problems-using-docsis-3-1-ofdm-rxmer-per-subcarrier-data), SCTE•ISBE 2019 |

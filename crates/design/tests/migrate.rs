@@ -96,10 +96,11 @@ fn the_fixture_low_to_high() {
     assert!(worst.after.tx_headroom_db < worst.before.tx_headroom_db - 5.0);
     assert!(plan.us_capacity_after_mbps > plan.us_capacity_before_mbps * 4.0);
 
-    // §4.5's oracle: at 41.88 dB, 48 dB optics cost 0.95 dB. Labeled as the estimate it is.
+    // §4.5.2's oracle: at 41.52 dB, 48 dB optics cost 0.88 dB (0.95 at §4.5's 41.88 before task 35's front end). Labeled as the
+    // estimate it is.
     let what_if = plan.optics_what_if.as_ref().unwrap();
     assert_eq!(what_if.assumed_cnr_db, 48.0);
-    close(what_if.mean_gain_db, 0.95, 0.15);
+    close(what_if.mean_gain_db, 0.88, 0.15);
     assert!(what_if.label.contains("What-if"));
 }
 

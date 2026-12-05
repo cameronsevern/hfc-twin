@@ -347,6 +347,10 @@ Example alarms [SCTE 205 §13 Table 2] [guideline]:
 
 Other failure and inspection points [SCTE 205 §9.1-§9.6, §10.1, §11.1, §12] [guideline]: leaking, cracked, swollen or corroded batteries; mixed strings; dried inverter capacitor (display absent); burnt or discoloured connectors, which indicate excess current; dead surge protector; undermined pads; flood plain; corrosion; transponder RF level. The status-monitoring transponder is checked in the same visit [SCTE 205 §12]; its fields belong in collection-management.md. DAA makes even short interruptions into extended outages [SCTE 205 §1.1] [guideline].
 
+### 12.5 Surge and fire
+
+Surges come from lightning and from the utility switching loads, and are very short; long over-currents come from shorts [CL-ORT] [guideline]. The task force modelled a lightning surge coupled onto the coax and reaching a power inserter's AC port, and rated suppressors on five 6,000 V, 3,000 A impulses (ANSI/IEEE C62.41-1980 Category B2) [CL-ORT]. Surges blow fuses, and the suppressors inside an amp can die long before it, undetected [CL-ORT] [guideline]. A direct strike damages plant whatever the protection; headend common-point grounding works well [CL-ORT] [field]. Its target was cascaded failures, fuses and cuts included, at ≤ 7 % a year [CL-ORT] [guideline]. The review says itself that much of the 1992 report is dated. Nothing read gives a surge-damage rate, a damage radius, which device fails most, or anything on fire damage to cable plant.
+
 ## Implications for hfc-twin
 
 All [inferred].
@@ -376,7 +380,7 @@ All [inferred].
 **physics §6, `power_w`, `v_min`, `powering`.**
 - Constant-power load is confirmed, and that includes the startup current surge. `v_min` is not in any source here. Tag as `Generic`.
 - `I_rated` 15 A is also unsourced. Add a design rule: Σ I ≤ 0.8 × rating. Add hardline ampacity (43 A/32 A for 500-F) as a check that should rarely bind, and an RG6 limit of 5.6-8 A if drops ever pass current.
-- Battery standby can be derived: three-battery string, 90 minutes, floor 10.2 V per battery, charge 24 h. These suit a `PowerSupply` fault scenario. Hum at the modem from an overloaded supply is real, but no term exists in physics §8. Treat as a v2 addition.
+- Battery standby can be derived: three-battery string, 90 minutes, floor 10.2 V per battery, charge 24 h. These suit a `PowerSupply` fault scenario. Hum at the modem from an overloaded supply is real. Physics §6.4 (task 36) carries it as a supply sag's `hum_pct_pp`, with no law from load.
 
 **physics §7, `us_node_in_target_dbmv`, `return_gain_db`.**
 - `P_in,node` corresponds to SCTE 183's P5, the service level at an amp reference, because amps restore unity back to it. **15 dBmV per 6.4 MHz is plausible** on that reading: it is exactly the constant-power level for the +26 dBmV example on a 5-85 MHz return.
@@ -393,6 +397,7 @@ All [inferred].
 - **CTB, CSO and CIN level slopes (dB per dB) and cascade factors** are not stated in SCTE 183. It gives definitions, CW-vs-modulated offsets and a 10·log to 20·log combining range. SCTE 17 (the CIN procedure) is referenced, not read.
 - **k_T is the one temperature number.** No source splits skin vs dielectric temperature dependence, nor gives per-span aerial vs underground temperature.
 - **Downstream design targets** (node/amp output level, standard tilt for 1218 MHz plant) are absent. SCTE 40 stops at 1002 MHz and pre-dates OFDM; extending its limits to 1218 MHz would be our call.
+- **Surge and fire have no rates:** no damage per strike or storm, no radius, no fire damage to plant. Task 38's are judgement.
 - **Source oddities:**
   - SCTE 205 §10.2 states float tolerance as ± 0.3 mV, likely meaning 0.3 V.
   - SCTE 205's 40.5 V string (13.5 V per battery at 25 °C; 13.65 V at 20 °C with its compensation) sits below SCTE 183's 13.8-14.1 V at 20 °C.
